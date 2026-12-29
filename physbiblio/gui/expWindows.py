@@ -203,7 +203,7 @@ class ExpsListWindow(ObjListWindow):
     """create a window for printing the list of experiments"""
 
     colcnt = len(pBDB.tableCols["experiments"])
-    colContents = (
+    colContents = tuple(
         pBDB.tableCols["experiments"][j]
         for j in range(len(pBDB.tableCols["experiments"]))
     )

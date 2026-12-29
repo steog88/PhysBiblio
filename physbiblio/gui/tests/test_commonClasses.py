@@ -1016,13 +1016,10 @@ class TestTreeModel(GUITestCase):
     def test_index(self):
         """Test the function that returns the object index"""
         tm = self.createTm()
-        with patch("logging.Logger.debug") as _d:
-            qmi = tm.index(0, 0, None)
-            self.assertIsInstance(qmi, QModelIndex)
-            self.assertFalse(qmi.isValid())
-            _d.assert_called_once_with(
-                "Invalid parent 'None' in TreeModel.index", exc_info=True
-            )
+        qmi = tm.index(0, 0, None)
+        self.assertIsInstance(qmi, QModelIndex)
+        self.assertTrue(qmi.isValid())
+        self.assertEqual(TreeNode.cast(qmi).element.name, "main")
         qmi = tm.index(0, 0)
         self.assertIsInstance(qmi, QModelIndex)
         self.assertTrue(qmi.isValid())
@@ -1100,10 +1097,10 @@ class TestTreeModel(GUITestCase):
         t2 = tm.index(0, 0, parent=t1)
         t3 = tm.index(1, 0, parent=mn)
         with patch("logging.Logger.debug") as _d:
-            rc = tm.rowCount(None)
+            rc = tm.rowCount("ba")
             self.assertEqual(rc, 1)
             _d.assert_called_once_with(
-                "Invalid parent 'None' in TreeModel.rowCount", exc_info=True
+                "Invalid parent 'ba' in TreeModel.rowCount", exc_info=True
             )
         self.assertEqual(tm.rowCount(), 1)
         self.assertEqual(tm.rowCount(tm.index(5, 0)), 1)

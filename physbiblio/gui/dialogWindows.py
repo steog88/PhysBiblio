@@ -132,7 +132,7 @@ class ConfigEditColumns(PBDialog):
         self.gridlayout.addWidget(self.listAll, 1, 0)
         self.gridlayout.addWidget(self.listSel, 1, 1)
 
-        self.allItems = list(pBDB.descriptions["entries"]) + self.moreCols
+        self.allItems = list(pBDB.descriptions["entries"]) + list(self.moreCols)
         self.selItems = self.previousSelected
         isel = 0
         iall = 0
@@ -757,7 +757,7 @@ class DailyArxivDialog(PBDialog):
         """
         self.comboSub.clear()
         self.comboSub.addItems(
-            ["--"] + physBiblioWeb.webSearch["arxiv"].categories[category]
+            ("--",) + physBiblioWeb.webSearch["arxiv"].categories[category]
         )
 
     def initUI(self):

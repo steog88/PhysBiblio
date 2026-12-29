@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 try:
+    from physbiblio.bibtexWriter import pbWriter
     from physbiblio.config import pbConfig
     from physbiblio.setuptests import patch, skipTestsSettings
     from physbiblio.strings.webimport import ArxivStrings
@@ -432,83 +433,88 @@ class TestArxivMethods(unittest.TestCase):
             _tu.return_value = sampleFeed2
             self.assertEqual(
                 aws.arxivRetriever("abc"),
-                '@Article{1510.05980,\n          year = "2015",\n'
-                + ' archiveprefix = "arXiv",\n         arxiv = "1510.05980",\n}\n\n',
+                pbWriter.rewrite(
+                    '@Article{1510.05980,\n          year = "2015",\n'
+                    + ' archiveprefix = "arXiv",\n         arxiv = "1510.05980",\n}\n\n'
+                ),
             )
             _tu.return_value = sampleFeed3
             self.assertEqual(
                 aws.arxivRetriever("abc").replace("\n\n\n", "\n\n"),
-                """@Article{1510.05980,
-         title = "{Dark Radiation and Inflationary Freedom}",
+                pbWriter.rewrite("""@Article{1510.05980,
+         title = "Dark Radiation and Inflationary Freedom",
           year = "2015",
  archiveprefix = "arXiv",
   primaryclass = "astro-ph.CO",
            doi = "10.1088/1742-6596/718/3/032006",
-      abstract = "{test1}",
+      abstract = "test1",
          arxiv = "1510.05980",
        authors = "Stefano Gariazzo",
 }
 
-"""
-                + """@Article{1602.05902,
-         title = "{Dark Radiation and Inflationary Freedom}",
+""")
+                + "\n"
+                + pbWriter.rewrite("""@Article{1602.05902,
+         title = "Dark Radiation and Inflationary Freedom",
           year = "2016",
  archiveprefix = "arXiv",
   primaryclass = "astro-ph.CO",
            doi = "10.1088/1742-6596/718/3/032006",
-      abstract = "{test2}",
+      abstract = "test2",
          arxiv = "1602.05902",
        authors = "Stefano Gariazzo",
 }
 
-""",
+"""),
             )
             _tu.return_value = sampleFeed4
             self.assertEqual(
                 aws.arxivRetriever("abc").replace("\n\n\n", "\n\n"),
-                """@Article{1510.05980,
-         title = "{Dark Radiation and Inflationary Freedom}",
+                pbWriter.rewrite("""@Article{1510.05980,
+         title = "Dark Radiation and Inflationary Freedom",
           year = "2015",
  archiveprefix = "arXiv",
            doi = "10.1088/1742-6596/718/3/032006",
-      abstract = "{test1}",
+      abstract = "test1",
          arxiv = "1510.05980",
        authors = "Stefano Gariazzo and Nicolao Fornengo",
 }
 
-"""
-                + """@Article{1602.05902,
+""")
+                + "\n"
+                + pbWriter.rewrite("""@Article{1602.05902,
           year = "2016",
  archiveprefix = "arXiv",
   primaryclass = "astro-ph.CO",
          arxiv = "1602.05902",
 }
 
-""",
+"""),
             )
             res = aws.arxivRetriever("abc", fullDict=True)
             self.assertEqual(
                 (res[0].replace("\n\n\n", "\n\n"), res[1]),
                 (
-                    """@Article{1510.05980,
-         title = "{Dark Radiation and Inflationary Freedom}",
-          year = "2015",
- archiveprefix = "arXiv",
-           doi = "10.1088/1742-6596/718/3/032006",
-      abstract = "{test1}",
-         arxiv = "1510.05980",
-       authors = "Stefano Gariazzo and Nicolao Fornengo",
+                    pbWriter.rewrite("""@Article{1510.05980,
+	title = "Dark Radiation and Inflationary Freedom",
+	year = "2015",
+	archiveprefix = "arXiv",
+	doi = "10.1088/1742-6596/718/3/032006",
+	abstract = "test1",
+	arxiv = "1510.05980",
+	authors = "Stefano Gariazzo and Nicolao Fornengo",
 }
 
-"""
-                    + """@Article{1602.05902,
-          year = "2016",
- archiveprefix = "arXiv",
-  primaryclass = "astro-ph.CO",
-         arxiv = "1602.05902",
+""")
+                    + "\n"
+                    + pbWriter.rewrite("""@Article{1602.05902,
+	year = "2016",
+	archiveprefix = "arXiv",
+	primaryclass = "astro-ph.CO",
+	arxiv = "1602.05902",
 }
 
-""",
+"""),
                     {
                         "ENTRYTYPE": "article",
                         "ID": "1510.05980",

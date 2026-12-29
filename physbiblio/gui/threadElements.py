@@ -7,7 +7,6 @@ import time
 import traceback
 from urllib.request import URLError
 
-import bibtexparser
 import outdated
 from PySide6.QtCore import Signal
 
@@ -818,7 +817,6 @@ class Thread_importDailyArxiv(PBThread):
         import the required entries and finish
         """
         self.receiver.start()
-        db = bibtexparser.bibdatabase.BibDatabase()
         inserted = []
         failed = []
         for key in sorted(self.found):
@@ -832,18 +830,21 @@ class Thread_importDailyArxiv(PBThread):
                     newKey = pBDB.bibs.getByBibtex(key)[0]["bibkey"]
                 inserted.append(newKey)
             else:
-                db.entries = [
-                    {
-                        "ID": el["bibpars"]["eprint"],
-                        "ENTRYTYPE": "article",
-                        "title": el["bibpars"]["title"],
-                        "author": el["bibpars"]["author"],
-                        "archiveprefix": "arXiv",
-                        "eprint": el["bibpars"]["eprint"],
-                        "primaryclass": el["bibpars"]["primaryclass"],
-                    }
-                ]
-                entry = pbWriter.write(db)
+                entry = pbWriter.write(
+                    pbWriter.olddict2Library(
+                        [
+                            {
+                                "ID": el["bibpars"]["eprint"],
+                                "ENTRYTYPE": "article",
+                                "title": el["bibpars"]["title"],
+                                "author": el["bibpars"]["author"],
+                                "archiveprefix": "arXiv",
+                                "eprint": el["bibpars"]["eprint"],
+                                "primaryclass": el["bibpars"]["primaryclass"],
+                            }
+                        ]
+                    )
+                )
                 data = pBDB.bibs.prepareInsert(entry)
                 if pBDB.bibs.insert(data):
                     pBLogger.info(thestr.elementInserted % key)

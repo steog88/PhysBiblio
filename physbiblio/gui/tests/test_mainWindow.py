@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
 
 try:
     import physbiblio
+    from physbiblio.bibtexWriter import pbWriter
     from physbiblio.config import configuration_params, pbConfig
     from physbiblio.database import dbStats, pBDB
     from physbiblio.errors import pBErrorManager
@@ -4468,14 +4469,18 @@ class TestMainWindow(GUITestCase):
                 [
                     call(
                         pBDB.bibs,
-                        '@Article{a,\n        author = "gs",'
-                        + '\n         title = "{T}",\n}\n\n',
+                        pbWriter.rewrite(
+                            '@Article{a,\n        author = "gs",'
+                            + '\n         title = "T",\n}\n\n'
+                        ),
                     ),
                     call(
                         pBDB.bibs,
-                        '@Article{b,\n        author = "sg",'
-                        + '\n         title = "{tit}",\n           '
-                        + 'doi = "2",\n         arxiv = "1",\n}\n\n',
+                        pbWriter.rewrite(
+                            '@Article{b,\n        author = "sg",'
+                            + '\n         title = "tit",\n           '
+                            + 'doi = "2",\n         arxiv = "1",\n}\n\n'
+                        ),
                     ),
                 ]
             )
@@ -4608,14 +4613,18 @@ class TestMainWindow(GUITestCase):
                 [
                     call(
                         pBDB.bibs,
-                        '@Article{a,\n        author = "gs",'
-                        + '\n         title = "{T}",\n}\n\n',
+                        pbWriter.rewrite(
+                            '@Article{a,\n        author = "gs",'
+                            + '\n         title = "T",\n}\n\n'
+                        ),
                     ),
                     call(
                         pBDB.bibs,
-                        '@Article{b,\n        author = "sg",'
-                        + '\n         title = "{tit}",\n           '
-                        + 'doi = "2",\n         arxiv = "1",\n}\n\n',
+                        pbWriter.rewrite(
+                            '@Article{b,\n        author = "sg",'
+                            + '\n         title = "tit",\n           '
+                            + 'doi = "2",\n         arxiv = "1",\n}\n\n'
+                        ),
                     ),
                 ]
             )
@@ -4723,14 +4732,18 @@ class TestMainWindow(GUITestCase):
                 [
                     call(
                         pBDB.bibs,
-                        '@Article{a,\n        author = "gs",'
-                        + '\n         title = "{T}",\n}\n\n',
+                        pbWriter.rewrite(
+                            '@Article{a,\n        author = "gs",'
+                            + '\n         title = "T",\n}\n\n'
+                        ),
                     ),
                     call(
                         pBDB.bibs,
-                        '@Article{b,\n        author = "sg",'
-                        + '\n         title = "{tit}",\n           '
-                        + 'doi = "2",\n         arxiv = "1",\n}\n\n',
+                        pbWriter.rewrite(
+                            '@Article{b,\n        author = "sg",'
+                            + '\n         title = "tit",\n           '
+                            + 'doi = "2",\n         arxiv = "1",\n}\n\n'
+                        ),
                     ),
                 ]
             )

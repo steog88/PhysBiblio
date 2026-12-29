@@ -127,7 +127,7 @@ class TestConfigEditColumns(GUITestCase):
             self.assertEqual(cec.parent(), p)
             self.assertEqual(
                 cec.excludeCols,
-                [
+                (
                     "crossref",
                     "bibtex",
                     "exp_paper",
@@ -139,11 +139,11 @@ class TestConfigEditColumns(GUITestCase):
                     "noUpdate",
                     "bibdict",
                     "abstract",
-                ],
+                ),
             )
             self.assertEqual(
                 cec.moreCols,
-                [
+                (
                     "title",
                     "author",
                     "journal",
@@ -152,7 +152,7 @@ class TestConfigEditColumns(GUITestCase):
                     "primaryclass",
                     "booktitle",
                     "reportnumber",
-                ],
+                ),
             )
             self.assertEqual(cec.previousSelected, self.defCols)
             self.assertEqual(cec.selected, self.defCols)
@@ -235,7 +235,7 @@ class TestConfigEditColumns(GUITestCase):
         self.assertEqual(cec.layout().itemAtPosition(1, 0).widget(), cec.listAll)
         self.assertEqual(cec.layout().itemAtPosition(1, 1).widget(), cec.listSel)
         self.assertEqual(
-            cec.allItems, list(pBDB.descriptions["entries"]) + cec.moreCols
+            cec.allItems, list(pBDB.descriptions["entries"]) + list(cec.moreCols)
         )
         self.assertEqual(cec.selItems, cec.previousSelected)
 

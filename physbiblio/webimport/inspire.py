@@ -8,8 +8,6 @@ import re
 import time
 import traceback
 
-import bibtexparser
-
 try:
     from physbiblio.bibtexWriter import pbWriter
     from physbiblio.config import pbConfig
@@ -269,6 +267,10 @@ class WebSearch(WebInterf, InspireStrings):
             addfields = []
         if fields is None:
             fields = self.metadataLiteratureFields
+        if not isinstance(fields, list):
+            fields = list(fields)
+        if not isinstance(addfields, list):
+            addfields = list(addfields)
         if len(addfields) > 0:
             fields += addfields
         args = self.urlArgs.copy()
@@ -586,7 +588,7 @@ class WebSearch(WebInterf, InspireStrings):
                 for a in record["metadata"]["external_system_identifiers"]
                 if a["schema"] == "ADS"
             )
-        except (IndexError, KeyError, TypeError):
+        except (IndexError, KeyError, TypeError, StopIteration):
             pass
         # authors
         try:
@@ -754,9 +756,12 @@ class WebSearch(WebInterf, InspireStrings):
         for k in self.bibtexFields:
             if k in tmpDict and tmpDict[k] is not None and tmpDict[k] != "":
                 bibtexDict[k] = tmpDict[k]
-        db = bibtexparser.bibdatabase.BibDatabase()
-        db.entries = [bibtexDict]
-        tmpDict["bibtex"] = pbWriter.write(db)
+        lib = pbWriter.getNewLibrary()
+        lib.add(pbWriter.olddict2Entry(bibtexDict))
+        try:
+            tmpDict["bibtex"] = pbWriter.write(lib)
+        except TypeError:
+            tmpDict["bibtex"] = ""
         return tmpDict
 
     def updateBibtex(self, res, bibtex, force=False):
@@ -785,7 +790,7 @@ class WebSearch(WebInterf, InspireStrings):
             return element
 
         try:
-            element = bibtexparser.loads(bibtex).entries[0]
+            element = pbWriter.entry2Olddict(pbWriter.getNewLibrary(bibtex).entries[0])
         except Exception:
             pBLogger.warning(self.errorInvalidBibtex % bibtex)
             return False, bibtex
@@ -796,7 +801,9 @@ class WebSearch(WebInterf, InspireStrings):
                 pBLogger.warning(self.warningJournal % (res["id"]))
                 return False, bibtex
         try:
-            newelement = bibtexparser.loads(res["bibtex"]).entries[0]
+            newelement = pbWriter.entry2Olddict(
+                pbWriter.getNewLibrary(res["bibtex"]).entries[0]
+            )
         except KeyError:
             newelement = {}
         except Exception:
@@ -816,6 +823,4 @@ class WebSearch(WebInterf, InspireStrings):
             if k in res and res[k] != "" and res[k] is not None:
                 element[k] = res[k]
         element = arxivEprint(element)
-        db = bibtexparser.bibdatabase.BibDatabase()
-        db.entries = [element]
-        return True, pbWriter.write(db)
+        return True, pbWriter.writeOld(element)

@@ -10,7 +10,6 @@ import sys
 import traceback
 from queue import Queue
 
-import bibtexparser
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QAction, QGuiApplication, QIcon, QPixmap
 from PySide6.QtWidgets import (
@@ -1911,7 +1910,6 @@ class MainWindow(QMainWindow):
         if method == "adsnasa" and not self.checkAdsToken():
             return False
         string = adIm.searchStr.text().strip()
-        db = bibtexparser.bibdatabase.BibDatabase()
         if adIm.result and string != "":
             QApplication.setOverrideCursor(Qt.WaitCursor)
             cont = physBiblioWeb.webSearch[method].retrieveUrlAll(string)
@@ -1922,8 +1920,7 @@ class MainWindow(QMainWindow):
             found = {}
             for el in elements:
                 if not isinstance(el["ID"], str) or el["ID"].strip() == "":
-                    db.entries = [el]
-                    entry = pbWriter.write(db)
+                    entry = pbWriter.write(pbWriter.olddict2Library(el))
                     pBLogger.warning(dbstr.Bibs.laiEmptyKey % entry)
                 else:
                     try:
@@ -1974,8 +1971,7 @@ class MainWindow(QMainWindow):
                 inserted = []
                 for key in sorted(found):
                     el = found[key]
-                    db.entries = [el["bibpars"]]
-                    entry = pbWriter.write(db)
+                    entry = pbWriter.write(pbWriter.olddict2Library(el["bibpars"]))
                     data = pBDB.bibs.prepareInsert(entry)
                     if data == {"bibkey": ""}:
                         pBGUILogger.warning(mwstr.elementFailedBibtex % key)

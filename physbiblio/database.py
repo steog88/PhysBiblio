@@ -12,7 +12,6 @@ import re
 import traceback
 from sqlite3 import DatabaseError, InterfaceError, OperationalError, ProgrammingError
 
-import bibtexparser
 import dictdiffer
 from pyparsing import ParseException
 
@@ -1447,7 +1446,7 @@ class Experiments(PhysBiblioDBSub):
             q: the experiment record (sqlite3.Row or dict)
         """
         return (
-            f"{q['idExp']:3d}: {q['name']:-20s} [{q['homepage']:-40s}] [{q['inspire']}]"
+            f"{q['idExp']:3d}: {q['name']:<20s} [{q['homepage']:<40s}] [{q['inspire']}]"
         )
 
     def update(self, data, idExp):
@@ -2037,18 +2036,18 @@ class Entries(PhysBiblioDBSub):
 
         return first, query, whereQ, joinQ, vals
 
-    def bibtexFromDB(self, db):
+    def bibtexFromLib(self, lib):
         """Generate a new bibtex from
         a bibtexparser.bibdatabase.BibDatabase
 
         Parameters:
-            db: an instance of bibtexparser.bibdatabase.BibDatabase
+            lib: an instance of bibtexparser.Library
 
         Output:
             a bibtex string
         """
         return self.rmBibtexComments(
-            self.rmBibtexACapo(parse_accents_str(pbWriter.write(db).strip()))
+            self.rmBibtexACapo(parse_accents_str(pbWriter.write(lib).strip()))
         )
 
     def checkDuplicates(
@@ -2277,21 +2276,17 @@ class Entries(PhysBiblioDBSub):
         pBLogger.info(dstr.Bibs.cbResChan % len(changed))
         return num, err, changed
 
-    def cleanBibtex(self, bibkey, bibtex, db=None):
+    def cleanBibtex(self, bibkey, bibtex):
         """Parse and rewrite a single bibtex. If it changes, store
         the new one in the database
 
         Parameters:
             bibkey, bibtex: the key and bibtex of the considered record
-            db (default None): a bibtexparser.bibdatabase.BibDatabase instance
 
         Output:
             a boolean indicating if the record has been changed
         """
-        if db is None:
-            db = bibtexparser.bibdatabase.BibDatabase()
-        db.entries = [self.readEntry(bibtex)]
-        newbibtex = self.bibtexFromDB(db)
+        newbibtex = self.bibtexFromLib(pbWriter.getNewLibrary(bibtex))
         return bibtex != newbibtex and self.updateField(bibkey, "bibtex", newbibtex)
 
     def cleanBibtexs(self, startFrom=0, entries=None, pbMax=None, pbVal=None):
@@ -2329,7 +2324,6 @@ class Entries(PhysBiblioDBSub):
             pbMax(tot)
         except TypeError:
             pass
-        db = bibtexparser.bibdatabase.BibDatabase()
         for ix, e in enumerate(iterator):
             try:
                 pbVal(ix + 1)
@@ -2343,7 +2337,7 @@ class Entries(PhysBiblioDBSub):
                 )
                 self.cleanFields(e)
                 try:
-                    if self.cleanBibtex(e["bibkey"], e["bibtex"], db):
+                    if self.cleanBibtex(e["bibkey"], e["bibtex"]):
                         pBLogger.info(dstr.Bibs.elementChanged)
                         changed.append(e["bibkey"])
                 except (IndexError, ValueError, ParseException):
@@ -2428,7 +2422,7 @@ class Entries(PhysBiblioDBSub):
         fetched_keys = set()
         for el in fetched_in:
             tmp = {}
-            for k in el:
+            for k in dict(el):
                 tmp[k] = el[k]
             if el["bibdict"] is not None:
                 if (
@@ -3367,9 +3361,7 @@ class Entries(PhysBiblioDBSub):
                     )
             except KeyError:
                 pass
-        db = bibtexparser.bibdatabase.BibDatabase()
-        db.entries = [tmp]
-        bibtex = self.bibtexFromDB(db)
+        bibtex = self.bibtexFromLib(pbWriter.olddict2Library(tmp))
         self.updateField(bibkey, "bibtex", bibtex)
         return True
 
@@ -3423,7 +3415,6 @@ class Entries(PhysBiblioDBSub):
         with open(filename) as r:
             fullBibText = r.readlines()
         elements = self.parseAllBibtexs(fullBibText, errors=errors, verbose=True)
-        db = bibtexparser.bibdatabase.BibDatabase()
         self.importFromBibFlag = True
         tot = len(elements)
         pBLogger.info(dstr.Bibs.ifbProcessTot % tot)
@@ -3441,7 +3432,6 @@ class Entries(PhysBiblioDBSub):
             errors, existing = self.importOneFromBibtexDict(
                 ie,
                 e,
-                db,
                 completeInfo=completeInfo,
                 tot=tot,
                 errors=errors,
@@ -3453,7 +3443,7 @@ class Entries(PhysBiblioDBSub):
         )
 
     def importOneFromBibtexDict(
-        self, ie, e, db, completeInfo=True, tot=1, errors=None, existing=None
+        self, ie, e, completeInfo=True, tot=1, errors=None, existing=None
     ):
         """Read one bibtex entry and process it: import data into
         the database, read information from INSPIRE/arXiv,
@@ -3462,7 +3452,6 @@ class Entries(PhysBiblioDBSub):
         Parameters:
             ie: entry index in the series
             e: entry dictionary
-            db: a bibtexparser.bibdatabase.BibDatabase instance
             completeInfo (boolean, default True): use the bibtex key
                 and other fields to look for more information online
             tot (default 1): total number of entries to be processed
@@ -3479,10 +3468,6 @@ class Entries(PhysBiblioDBSub):
             existing = []
         if errors is None:
             errors = []
-        if existing is None:
-            existing = []
-        if errors is None:
-            errors = []
 
         def printExisting(entry):
             """Print a message when the entry is
@@ -3493,8 +3478,7 @@ class Entries(PhysBiblioDBSub):
             """
             pBLogger.info(dstr.Bibs.ifbExist % entry)
 
-        db.entries = [e]
-        bibtex = self.bibtexFromDB(db)
+        bibtex = self.bibtexFromLib(pbWriter.olddict2Library(e))
         data = self.prepareInsert(bibtex)
         key = data["bibkey"]
         pBLogger.info(
@@ -3714,9 +3698,7 @@ class Entries(PhysBiblioDBSub):
             return printExisting(entry, existing)
         if method == "bibtex":
             try:
-                db = bibtexparser.bibdatabase.BibDatabase()
-                db.entries = self.readEntries(entry)
-                e = self.bibtexFromDB(db)
+                e = self.bibtexFromLib(pbWriter.getNewLibrary(entry))
             except ParseException:
                 pBLogger.exception(dstr.Bibs.laiReadError % entry)
                 return False
@@ -3933,9 +3915,7 @@ class Entries(PhysBiblioDBSub):
             pBLogger.info(dstr.Bibs.errorParseBib)
             data["bibkey"] = ""
             return data
-        db = bibtexparser.bibdatabase.BibDatabase()
-        db.entries = [element]
-        data["bibtex"] = self.bibtexFromDB(db)
+        data["bibtex"] = self.bibtexFromLib(pbWriter.olddict2Library(element))
         # most of the fields have standard behaviour:
         data = self._prepareInsertStandard(data, element, **kwargs)
         # arxiv
@@ -3978,8 +3958,6 @@ class Entries(PhysBiblioDBSub):
         except IndexError:
             pBLogger.warning(dstr.Bibs.emptyBibtex % (bibtexOld, bibtexNew))
             return ""
-        db = bibtexparser.bibdatabase.BibDatabase()
-        db.entries = []
         keep = elementOld
         for k in elementNew:
             if k not in elementOld or (
@@ -3989,8 +3967,7 @@ class Entries(PhysBiblioDBSub):
                 and k != "ID"
             ):
                 keep[k] = elementNew[k]
-        db.entries.append(keep)
-        return pbWriter.write(db)
+        return pbWriter.write(pbWriter.olddict2Library(keep))
 
     def prepareUpdateByBibtex(self, key_old, bibtex_new):
         """Get an entry bibtex and prepare an update,
@@ -4090,28 +4067,28 @@ class Entries(PhysBiblioDBSub):
         total = 0
         for i, e in enumerate(iterator):
             total += 1
-            orderDate = f"[{i:4d} - {e['firstdate']:-11s}]"
-            bibKeyStr = f"{e['bibkey']:-30s} "
+            orderDate = f"[{i:4d} - {e['firstdate']:<11s}]"
+            bibKeyStr = f"{e['bibkey']:<30s} "
             typeStr = ""
-            moreStr = "{:-20s} {:-20s}".format(
+            moreStr = "{:<20s} {:<20s}".format(
                 e["arxiv"] if e["arxiv"] is not None else "-",
                 e["doi"] if e["doi"] is not None else "-",
             )
             if e["book"] == 1:
                 typeStr = "(book)"
-                moreStr = f"{e['isbn']:-20s}"
+                moreStr = f"{e['isbn']:<20s}"
             elif e["review"] == 1:
                 typeStr = "(rev)"
             elif e["lecture"] == 1:
                 typeStr = "(lect)"
             elif e["phd_thesis"] == 1:
                 typeStr = "(PhDTh)"
-                moreStr = "{:-20s}".format(
+                moreStr = "{:<20s}".format(
                     e["arxiv"] if e["arxiv"] is not None else "-"
                 )
             elif e["proceeding"] == 1:
                 typeStr = "(proc)"
-            print(orderDate + f"{typeStr:7s} " + bibKeyStr + moreStr)
+            print(orderDate + f"{typeStr:>7s} " + bibKeyStr + moreStr)
             if addFields is not None:
                 try:
                     if isinstance(addFields, list):
@@ -4220,9 +4197,7 @@ class Entries(PhysBiblioDBSub):
         Output:
             a list of dictionaries
         """
-        return (
-            bibtexparser.bparser.BibTexParser(common_strings=True).parse(bibtex).entries
-        )
+        return pbWriter.library2Olddict(pbWriter.getNewLibrary(bibtex))
 
     def readEntry(self, bibtex):
         """Build a BibTexParser and extract the first of the entries
@@ -4447,10 +4422,9 @@ class Entries(PhysBiblioDBSub):
                 after = singleReplace(before, new, previous=entry["bibtexDict"][fiNew])
                 aft.append(after)
                 entry["bibtexDict"][fiNew] = after
-                db = bibtexparser.bibdatabase.BibDatabase()
-                db.entries = []
-                db.entries.append(entry["bibtexDict"])
-                entry["bibtex"] = self.bibtexFromDB(db)
+                entry["bibtex"] = self.bibtexFromLib(
+                    pbWriter.olddict2Library(entry["bibtexDict"])
+                )
                 self.updateField(entry["bibkey"], "bibtex", entry["bibtex"], verbose=0)
             if fiNew in entry:
                 bef.append(entry[fiNew])
@@ -4471,7 +4445,6 @@ class Entries(PhysBiblioDBSub):
         Output:
             the processed bibtex
         """
-        db = bibtexparser.bibdatabase.BibDatabase()
         tmp = {}
         try:
             element = self.readEntry(bibtex)
@@ -4484,8 +4457,7 @@ class Entries(PhysBiblioDBSub):
             except AttributeError:
                 pBLogger.warning(dstr.Bibs.wrongTypeField % (k, v))
                 tmp[k] = v
-        db.entries = [tmp]
-        return pbWriter.write(db)
+        return pbWriter.writeOld([tmp])
 
     def rmBibtexComments(self, bibtex):
         """Remove comments and empty lines from a bibtex
@@ -5036,8 +5008,7 @@ class Entries(PhysBiblioDBSub):
                 pBLogger.warning(dstr.Bibs.iidKeyError % (o, d))
         # update bibtex
         if old["bibtex"] == "":
-            db = bibtexparser.bibdatabase.BibDatabase()
-            db.entries = [
+            entries = [
                 {
                     "ENTRYTYPE": "article",
                     "ID": key,
@@ -5059,7 +5030,7 @@ class Entries(PhysBiblioDBSub):
                     },
                 }
             ]
-            old["bibtex"] = self.bibtexFromDB(db)
+            old["bibtex"] = self.bibtexFromLib(pbWriter.olddict2Library(entries))
         outcome, bibtex = physBiblioWeb.webSearch["inspire"].updateBibtex(
             e, old["bibtex"], force=force
         )

@@ -653,7 +653,6 @@ class TreeNode(QObject):
 
     # map `void*` -> `TreeNode` instance
     # see https://bugreports.qt.io/browse/PYSIDE-883
-    _instances = WeakValueDictionary()
 
     @classmethod
     def cast(cls, obj):
@@ -677,6 +676,7 @@ class TreeNode(QObject):
             row: the content of the data row
         """
         super().__init__()
+        self._instances = WeakValueDictionary()
         self.parentObj = parent
         self.row = row
         self.subnodes = self._getChildren()
@@ -959,7 +959,7 @@ class PBDDTableWidget(QTableWidget):
             for j in range(self.columnCount()):
                 item = sender.item(srow, j)
                 if item:
-                    source = QTableWidgetItem(item)
+                    source = QTableWidgetItem(item.text())
                     self.setItem(dropRow + i, j, source)
 
         # delete selected rows

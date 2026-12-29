@@ -4,19 +4,24 @@
 This file is part of the physbiblio package.
 """
 
-import datetime
+import datetime  # noqa: I001
 import traceback
 import unittest
 from unittest.mock import MagicMock, patch
 
-import numpy as np
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
-from matplotlib.lines import Line2D
-from matplotlib.patches import Rectangle
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QGridLayout, QLineEdit, QPushButton
+
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
+from matplotlib.lines import Line2D
+from matplotlib.patches import Rectangle
+
+plt.switch_backend("QtAgg")
+
 
 try:
     from physbiblio.gui.commonClasses import PBLabel

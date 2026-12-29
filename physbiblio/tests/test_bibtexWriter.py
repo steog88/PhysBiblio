@@ -7,10 +7,8 @@ This file is part of the physbiblio package.
 import traceback
 import unittest
 
-import bibtexparser
-
 try:
-    from physbiblio.bibtexWriter import BibTexWriter, PBBibTexWriter, pbWriter
+    from physbiblio.bibtexWriter import PBBibTexWriter, pbWriter
     from physbiblio.setuptests import patch, skipTestsSettings
 except ImportError:
     print("Could not find physbiblio and its modules!")
@@ -30,8 +28,6 @@ class TestWebImportMethods(unittest.TestCase):
     def test_properties(self, *args):
         """Test properties of the pbWriter object"""
         self.assertIsInstance(pbWriter, PBBibTexWriter)
-        self.assertIsInstance(pbWriter, BibTexWriter)
-        self.assertEqual(pbWriter._max_field_width, 13)
         # order of fields in output
         self.assertEqual(
             pbWriter.display_order,
@@ -67,10 +63,9 @@ class TestWebImportMethods(unittest.TestCase):
             ],
         )
         self.assertEqual(
-            pbWriter.excluded_fields, ["adsnote", "adsurl", "slaccitation"]
+            pbWriter.excluded_fields,
+            ["adsnote", "adsurl", "slaccitation", "ENTRYTYPE", "ID"],
         )
-        self.assertEqual(pbWriter.order_entries_by, None)
-        self.assertEqual(pbWriter.comma_first, False)
 
     def test_bibtexWrite(self, *args):
         """Test _entry_to_bibtex"""
@@ -80,35 +75,43 @@ class TestWebImportMethods(unittest.TestCase):
             "author": "me",
             "title": "My title",
         }
-        db = bibtexparser.bibdatabase.BibDatabase()
-        db.entries = [basicEntry]
+        lib = pbWriter.getNewLibrary()
+        lib.add(pbWriter.olddict2Entry(basicEntry))
         self.assertEqual(
-            pbWriter.write(db).strip(),
-            '@Article{test,\n        author = "me",\n         '
-            + 'title = "{My title}",\n}',
+            pbWriter.write(lib).strip(),
+            pbWriter.rewrite(
+                '@Article{test,\n        author = "me",\n         '
+                + 'title = "My title",\n}'
+            ).strip(),
         )
         entry = dict(basicEntry)
         entry["ENTRYTYPE"] = "proceeding"
         entry["eprint"] = "1721"
         entry["slaccitation"] = "1721"
-        entry["title"] = "{my title}"
-        db.entries = [entry]
+        entry["title"] = "my title"
+        lib = pbWriter.getNewLibrary()
+        lib.add(pbWriter.olddict2Entry(entry))
         self.assertEqual(
-            pbWriter.write(db).strip(),
-            '@Proceeding{test,\n        author = "me",\n         '
-            + 'title = "{my title}",\n        eprint = "1721",\n}',
+            pbWriter.write(lib).strip(),
+            pbWriter.rewrite(
+                '@Proceeding{test,\n        author = "me",\n         '
+                + 'title = "my title",\n        eprint = "1721",\n}'
+            ).strip(),
         )
         entry = dict(basicEntry)
         entry["ENTRYTYPE"] = "custom"
         entry["myfield"] = "abcd"
         entry["journal"] = "JCAP"
         entry["title"] = "{My} title"
-        db.entries = [entry]
+        lib = pbWriter.getNewLibrary()
+        lib.add(pbWriter.olddict2Entry(entry))
         self.assertEqual(
-            pbWriter.write(db).strip(),
-            '@Custom{test,\n        author = "me",\n         '
-            + 'title = "{{My} title}",\n       journal = "JCAP",'
-            + '\n       myfield = "abcd",\n}',
+            pbWriter.write(lib).strip(),
+            pbWriter.rewrite(
+                '@Custom{test,\n        author = "me",\n         '
+                + 'title = "{My} title",\n       journal = "JCAP",'
+                + '\n       myfield = "abcd",\n}'
+            ).strip(),
         )
 
 

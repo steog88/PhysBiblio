@@ -103,7 +103,7 @@ class TestErrors(unittest.TestCase):
         try:
             raise Exception("Fake error")
         except Exception:
-            self.pBErrorManager.logger.exception()
+            self.pBErrorManager.logger.exception("Fake error")
         try:
             raise Exception("New fake error")
         except Exception as e:

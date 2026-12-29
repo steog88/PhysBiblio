@@ -106,7 +106,7 @@ class PBBibTexWriter:
         """Convert a new Library to an old dict"""
         dictlist = []
         for entry in lib.entries:
-            dic = {i.key: i.value for i in entry.fields}
+            dic = {i.key.lower(): i.value for i in entry.fields}
             dic["ENTRYTYPE"] = entry.entry_type
             dic["ID"] = entry.key
             dictlist.append(dic)

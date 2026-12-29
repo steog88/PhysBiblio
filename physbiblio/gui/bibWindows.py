@@ -10,13 +10,7 @@ import os
 import re
 import traceback
 
-import bibtexparser
 import matplotlib
-
-matplotlib.use("QtAgg")
-os.environ["QT_API"] = "pyside6"
-
-from matplotlib.backends.backend_agg import FigureCanvasAgg
 from pylatexenc.latex2text import LatexNodes2Text
 from pyparsing import ParseException
 from PySide6.QtCore import QEvent, Qt, QUrl
@@ -38,8 +32,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+matplotlib.use("QtAgg")
+os.environ["QT_API"] = "pyside6"
+
+from matplotlib.backends.backend_agg import FigureCanvasAgg
+
 try:
     import physbiblio.gui.resourcesPyside6  # noqa: F401
+    from physbiblio.bibtexWriter import pbWriter
     from physbiblio.config import pbConfig
     from physbiblio.database import pBDB
     from physbiblio.errors import pBLogger
@@ -243,7 +243,9 @@ def editBibtex(parentObject, editKey=None):
         data["abstract"] = ""
         if data["bibtex"].strip() != "":
             try:
-                tmpBibDict = bibtexparser.loads(data["bibtex"]).entries[0]
+                tmpBibDict = pbWriter.entry2Olddict(
+                    pbWriter.getNewLibrary(data["bibtex"]).entries[0]
+                )
             except IndexError:
                 tmpBibDict = {}
             except ParseException:
@@ -2412,14 +2414,13 @@ class EditBibtexDialog(EditObjectWindow):
         """
         bibtex = self.textValues["bibtex"].toPlainText()
         try:
-            element = bibtexparser.loads(bibtex).entries[0]
-            bibkey = element["ID"]
+            element = pbWriter.getNewLibrary(bibtex).entries[0]
+            bibkey = element.key
         except (
             ValueError,
             IndexError,
-            KeyError,
-            ParseException,
-            bibtexparser.bibdatabase.UndefinedString,
+            # ParseException,
+            # bibtexparser.bibdatabase.UndefinedString,
         ):
             bibkey = bwstr.ED.notValidTex
         self.textValues["bibkey"].setText(bibkey)
@@ -2989,7 +2990,7 @@ class SearchBibsWindow(EditObjectWindow):
                 for m in line["content"]:
                     if line["content"][m].isChecked():
                         previous["content"].append(m)
-            except AttributeError:
+            except (AttributeError, TypeError):
                 pass
 
         return previous

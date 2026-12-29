@@ -11,8 +11,6 @@ import traceback
 import feedparser
 
 try:
-    from bibtexparser.bibdatabase import BibDatabase
-
     from physbiblio.bibtexWriter import pbWriter
     from physbiblio.config import pbConfig
     from physbiblio.errors import pBLogger
@@ -337,8 +335,7 @@ class WebSearch(WebInterf, ArxivStrings):
         if "entries" not in data:
             pBLogger.exception(self.cannotFindEntriesInFeed % data)
             return returnFailed()
-        db = BibDatabase()
-        db.entries = []
+        lib = pbWriter.getNewLibrary()
         dictionaries = []
         for entry in data["entries"]:
             dictionary = {"ENTRYTYPE": "article", "archiveprefix": "arXiv"}
@@ -383,9 +380,9 @@ class WebSearch(WebInterf, ArxivStrings):
             else:
                 if year is not None:
                     dictionary["year"] = year
-            db.entries.append(dictionary)
+            lib.add(pbWriter.olddict2Entry(dictionary))
             dictionaries.append(dictionary)
-        writtendb = pbWriter.write(db)
+        writtendb = pbWriter.write(lib)
         if fullDict:
             try:
                 dictionary = dictionaries[0]

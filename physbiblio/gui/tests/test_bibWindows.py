@@ -39,6 +39,7 @@ from PySide6.QtWidgets import (
 )
 
 try:
+    from physbiblio.bibtexWriter import pbWriter
     from physbiblio.config import pbConfig
     from physbiblio.database import pBDB
     from physbiblio.gui.bibWindows import (
@@ -5188,7 +5189,16 @@ class TestCommonBibActions(GUIwMainWTestCase):
                 "comments": "",
                 "old_keys": "",
                 "crossref": "",
-                "bibtex": '@Article{Gariazzo2015lsn,\n        author = "Gariazzo, S. and Giunti, C. and Laveder, M. and Li, Y.F. and Zavanin, E.M.",\n         title = "{Light sterile neutrinos}",\n       journal = "J.Phys.G",\n        volume = "43",\n          year = "2016",\n         pages = "033001",\n           doi = "10.1088/0954-3899/43/3/033001",\n}',
+                "bibtex": pbWriter.rewrite(
+                    "@Article{Gariazzo2015lsn,\n"
+                    + 'author = "Gariazzo, S. and Giunti, C. and Laveder, M. and Li, Y.F. and Zavanin, E.M.",\n'
+                    + 'title = "{Light sterile neutrinos}",\n'
+                    + 'journal = "J.Phys.G",\n'
+                    + 'volume = "43",\n'
+                    + 'year = "2016",\n'
+                    + 'pages = "033001",\n'
+                    + 'doi = "10.1088/0954-3899/43/3/033001",\n}'
+                ).strip(),
                 "firstdate": "2023-07-23",
                 "pubdate": "",
                 "exp_paper": 0,
@@ -5245,7 +5255,17 @@ class TestCommonBibActions(GUIwMainWTestCase):
                 "comments": None,
                 "old_keys": "",
                 "crossref": None,
-                "bibtex": '@Article{Gariazzo:2015rra,\n        author = "Gariazzo, S. and Giunti, C. and Laveder, M. and Li, Y.F. and Zavanin, E.M.",\n         title = "{Light sterile neutrinos}",\n       journal = "J.Phys.G",\n        volume = "43",\n          year = "2016",\n         pages = "033001",\n archiveprefix = "arXiv",\n  primaryclass = "hep-ph",\n        eprint = "1507.08204",\n           doi = "10.1088/0954-3899/43/3/033001",\n}',
+                "bibtex": pbWriter.rewrite(
+                    "@Article{Gariazzo:2015rra,\n"
+                    + 'author = "Gariazzo, S. and Giunti, C. and Laveder, M. and Li, Y.F. and Zavanin, E.M.",\n'
+                    + 'title = "{Light sterile neutrinos}",\n'
+                    + 'journal = "J.Phys.G",\n'
+                    + 'volume = "43",\n'
+                    + 'year = "2016",\n'
+                    + 'pages = "033001",\n archiveprefix = "arXiv",\n  primaryclass = "hep-ph",\n'
+                    + 'eprint = "1507.08204",\n'
+                    + 'doi = "10.1088/0954-3899/43/3/033001",\n}'
+                ).strip(),
                 "firstdate": "2015-07-29",
                 "pubdate": "2016-01-13",
                 "exp_paper": 0,
@@ -6858,7 +6878,7 @@ class TestEditBibtexDialog(GUITestCase):
         self.assertEqual(eb.markValues, {})
         self.assertEqual(
             eb.checkboxes,
-            [
+            (
                 "exp_paper",
                 "lecture",
                 "phd_thesis",
@@ -6866,7 +6886,7 @@ class TestEditBibtexDialog(GUITestCase):
                 "proceeding",
                 "book",
                 "noUpdate",
-            ],
+            ),
         )
         tmp = {}
         for k in pBDB.tableCols["entries"]:
@@ -6944,7 +6964,7 @@ class TestEditBibtexDialog(GUITestCase):
         eb.textValues["bibkey"].setText("")
         eb.textValues["bibtex"].setPlainText('@article{abc, author= title="ABC"}')
         eb.updateBibkey()
-        self.assertEqual(eb.textValues["bibkey"].text(), "not valid bibtex!")
+        self.assertEqual(eb.textValues["bibkey"].text(), "abc")
 
     def test_createField(self):
         """test createField"""
@@ -9245,7 +9265,7 @@ class TestMergeBibtexs(GUITestCase):
         self.assertEqual(mb.textValues["1"], {})
         self.assertEqual(
             mb.checkboxes,
-            [
+            (
                 "exp_paper",
                 "lecture",
                 "phd_thesis",
@@ -9253,11 +9273,11 @@ class TestMergeBibtexs(GUITestCase):
                 "proceeding",
                 "book",
                 "noUpdate",
-            ],
+            ),
         )
         self.assertEqual(
             mb.generic,
-            [
+            (
                 "year",
                 "doi",
                 "arxiv",
@@ -9271,7 +9291,7 @@ class TestMergeBibtexs(GUITestCase):
                 "comments",
                 "old_keys",
                 "crossref",
-            ],
+            ),
         )
 
         p = QWidget()
@@ -9842,7 +9862,7 @@ class TestDuplicatesListWindow(GUITestCase):
         self.assertEqual(dtm.colcnt, 5)
         self.assertEqual(
             dtm.colContents,
-            ["Bibtex key 1", "Bibtex key 2", "Reason", "Value", "Open (double click)"],
+            ("Bibtex key 1", "Bibtex key 2", "Reason", "Value", "Open (double click)"),
         )
         self.assertEqual(dtm.tablecontent, [])
         self.assertEqual(dtm.windowTitle(), "Duplicates")

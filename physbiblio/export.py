@@ -10,7 +10,6 @@ import re
 import shutil
 import traceback
 
-import bibtexparser
 from requests.structures import CaseInsensitiveDict
 
 try:
@@ -131,15 +130,13 @@ class PBExport:
         """
         self.backupCopy(fileName)
         if rows != []:
-            db = bibtexparser.bibdatabase.BibDatabase()
             try:
                 with codecs.open(fileName, "w", "utf-8") as bibfile:
                     for q in rows:
                         if citations:
                             d = eval(q["bibdict"])
                             d["citations"] = f"{q['citations']}"
-                            db.entries = [d]
-                            t = pbWriter.write(db)
+                            t = pbWriter.write(pbWriter.olddict2Library(d))
                             t = pBDB.bibs.rmBibtexComments(t)
                             t = parse_accents_str(t)
                             t = pBDB.bibs.rmBibtexACapo(t)
@@ -201,7 +198,6 @@ class PBExport:
         Output:
             True if successful, False if errors occurred
         """
-        db = bibtexparser.bibdatabase.BibDatabase()
 
         def printOutput(
             reqBibkeys, miss, retr, nFound, unexp, nKeys, warn, totalCites, full=False
@@ -253,8 +249,7 @@ class PBExport:
                 m = m.strip()
                 if m != entry["ID"].strip():
                     entry["ID"] = m
-            db.entries = [entry]
-            bibf = pbWriter.write(db)
+            bibf = pbWriter.write(pbWriter.olddict2Library(entry))
             try:
                 with open(outFileName, "a") as o:
                     o.write(bibf)
@@ -275,13 +270,16 @@ class PBExport:
                     newDict[k] = v
                 else:
                     notFound.append(k)
-            db.entries = [
-                newDict[k]
-                for k in sorted(
-                    [e["ID"] for e in newDict.values()], key=lambda s: s.lower()
+            bibf = pbWriter.write(
+                pbWriter.olddict2Library(
+                    [
+                        newDict[k]
+                        for k in sorted(
+                            [e["ID"] for e in newDict.values()], key=lambda s: s.lower()
+                        )
+                    ]
                 )
-            ]
-            bibf = pbWriter.write(db)
+            )
             try:
                 with open(outFileName, "w") as o:
                     o.write(exstr.byPhysbiblio + bibf)
@@ -358,14 +356,17 @@ class PBExport:
 
             # write new (updated) bib content
             # (so also repeated entries are removed)
-            db.entries = [
-                existingBibsDict[k]
-                for k in sorted(
-                    [e["ID"] for e in existingBibsDict.values()],
-                    key=lambda s: s.lower(),
+            bibf = pbWriter.write(
+                pbWriter.olddict2Library(
+                    [
+                        existingBibsDict[k]
+                        for k in sorted(
+                            [e["ID"] for e in existingBibsDict.values()],
+                            key=lambda s: s.lower(),
+                        )
+                    ]
                 )
-            ]
-            bibf = pbWriter.write(db)
+            )
             try:
                 with open(outFileName, "w") as o:
                     o.write(exstr.byPhysbiblio + bibf)
@@ -577,16 +578,15 @@ class PBExport:
         except IndexError:
             pBLogger.exception(exstr.errorLoading)
             return False
-        db = bibtexparser.bibdatabase.BibDatabase()
-        db.entries = []
+        lib = pbWriter.getNewLibrary()
         for b in entries:
             key = b["ID"]
             element = pBDB.bibs.getByBibkey(key, saveQuery=False, verbose=False)
             if len(element) > 0:
-                db.entries.append(element[0]["bibtexDict"])
+                lib.add(pbWriter.olddict2Entry(element[0]["bibtexDict"]))
             else:
-                db.entries.append(b)
-        txt = pbWriter.write(db).strip()
+                lib.add(pbWriter.olddict2Entry(b))
+        txt = pbWriter.write(lib).strip()
         try:
             with codecs.open(fileName, "w", "utf-8") as outfile:
                 outfile.write(txt)

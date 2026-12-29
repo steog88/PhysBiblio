@@ -575,7 +575,7 @@ class TablesDefStrings:
         + "and/or should not be updated",
         "marks": "Mark the record",
         "abstract": "Abstract of the record",
-        "bibdict": "Dictionary with fields of the bibtex entry from bibtexparser",
+        "bibdict": "Dictionary with fields of the bibtex entry from the old bibtexparser 1.x format",
         "citations": "Most recent number of citations from INSPIRE",
         "citations_no_self": "Most recent number of citations from INSPIRE, excluding self cites",
     }

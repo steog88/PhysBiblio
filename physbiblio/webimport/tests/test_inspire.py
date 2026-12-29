@@ -8,8 +8,6 @@ import datetime
 import traceback
 import unittest
 
-import bibtexparser
-
 try:
     from physbiblio.bibtexWriter import pbWriter
     from physbiblio.config import pbConfig
@@ -340,7 +338,7 @@ class TestInspireMethods(unittest.TestCase):
             _cu.assert_any_call(args)
             _rar.assert_any_call("mycurrenturl", max_iterations=20)
             args["size"] = "200"
-            args["fields"] = ",".join(iws.metadataLiteratureFields + ["a", "b"])
+            args["fields"] = ",".join(iws.metadataLiteratureFields + ("a", "b"))
             self.assertEqual(
                 iws.retrieveSearchResults(
                     "abc", size=200, addfields=["a", "b"], max_iterations=2
@@ -349,6 +347,12 @@ class TestInspireMethods(unittest.TestCase):
             )
             _cu.assert_any_call(args)
             _rar.assert_any_call("mycurrenturl", max_iterations=2)
+            self.assertEqual(
+                iws.retrieveSearchResults(
+                    "abc", size=200, addfields=("a", "b"), max_iterations=2
+                ),
+                "output",
+            )
 
     def test_retrieveBatchQuery(self):
         """test retrieveBatchQuery"""
@@ -875,13 +879,16 @@ class TestInspireMethods(unittest.TestCase):
             for k in iws.bibtexFields:
                 if k in res and res[k] is not None and res[k] != "":
                     bibtexDict[k] = res[k]
-            db = bibtexparser.bibdatabase.BibDatabase()
-            db.entries = [bibtexDict]
-            return pbWriter.write(db)
+            lib = pbWriter.getNewLibrary()
+            lib.add(pbWriter.olddict2Entry(bibtexDict))
+            try:
+                return pbWriter.write(lib)
+            except TypeError:
+                return ""
 
         record1 = {
             "metadata": {
-                "texkeys": [],
+                "texkeys": ["bla"],
                 "dois": [],
                 "arxiv_eprints": [],
                 "primary_arxiv_category": [],
@@ -894,7 +901,7 @@ class TestInspireMethods(unittest.TestCase):
         }
         res1 = {
             "ENTRYTYPE": "article",
-            "bibkey": None,
+            "bibkey": "bla",
             "oldkeys": "",
             "id": None,
             "doi": None,
@@ -1045,6 +1052,7 @@ class TestInspireMethods(unittest.TestCase):
             "firstdate": "2021-07-02",
             "link": "https://arxiv.org/abs/arxiv1",
         }
+        res4["bibkey"] = None
         res4["bibtex"] = getBibtex(res4)
         record5 = {
             "metadata": {
@@ -1070,6 +1078,7 @@ class TestInspireMethods(unittest.TestCase):
             "firstdate": "2021-06-30",
             "link": "https://arxiv.org/abs/arxiv1",
         }
+        res5["bibkey"] = None
         res5["bibtex"] = getBibtex(res5)
         record6 = {
             "metadata": {
@@ -1174,15 +1183,17 @@ class TestInspireMethods(unittest.TestCase):
                 "ENTRYTYPE": "article",
                 "oldkeys": "",
                 "link": f"{pbConfig.doiUrl}10.1088/0954-3899/43/3/033001",
-                "bibtex": "@Article{Gariazzo:2015rra,\n        "
-                + 'author = "Gariazzo, S. and Giunti, C. and Laveder, M. '
-                + 'and Li, Y.F. and Zavanin, E.M.",\n         title = "'
-                + '{Light sterile neutrinos}",\n       journal = '
-                + '"J.Phys.G",\n        volume = "43",\n          year = '
-                + '"2016",\n         pages = "033001",\n archiveprefix = '
-                + '"arXiv",\n  primaryclass = "hep-ph",\n        eprint = '
-                + '"1507.08204",\n           doi = '
-                + '"10.1088/0954-3899/43/3/033001",\n}\n\n',
+                "bibtex": pbWriter.rewrite(
+                    "@Article{Gariazzo:2015rra,\n        "
+                    + 'author = "Gariazzo, S. and Giunti, C. and Laveder, M. '
+                    + 'and Li, Y.F. and Zavanin, E.M.",\n         title = "'
+                    + 'Light sterile neutrinos",\n       journal = '
+                    + '"J.Phys.G",\n        volume = "43",\n          year = '
+                    + '"2016",\n         pages = "033001",\n archiveprefix = '
+                    + '"arXiv",\n  primaryclass = "hep-ph",\n        eprint = '
+                    + '"1507.08204",\n           doi = '
+                    + '"10.1088/0954-3899/43/3/033001",\n}\n\n'
+                ),
             },
         )
         dict2 = iws.readRecord(record2, readConferenceTitle=True)
@@ -1215,16 +1226,18 @@ class TestInspireMethods(unittest.TestCase):
                 "ENTRYTYPE": "inproceedings",
                 "oldkeys": "",
                 "link": f"{pbConfig.doiUrl}10.1142/9789813224568_0076",
-                "bibtex": "@Inproceedings{Gariazzo:2016ehl,\n        "
-                + 'author = "Gariazzo, Stefano",\n         '
-                + 'title = "{Light Sterile Neutrinos In Cosmology}",'
-                + '\n     booktitle = "{Proceedings, 17th Lomonosov '
-                + "Conference on Elementary Particle Physics: Moscow, "
-                + 'Russia, August 20-26, 2015}",\n          year = '
-                + '"2017",\n         pages = "469-475",\n archiveprefix = '
-                + '"arXiv",\n  primaryclass = "astro-ph.CO",\n        '
-                + 'eprint = "1601.01475",\n           doi = '
-                + '"10.1142/9789813224568_0076",\n}\n\n',
+                "bibtex": pbWriter.rewrite(
+                    "@Inproceedings{Gariazzo:2016ehl,\n        "
+                    + 'author = "Gariazzo, Stefano",\n         '
+                    + 'title = "Light Sterile Neutrinos In Cosmology",'
+                    + '\n     booktitle = "Proceedings, 17th Lomonosov '
+                    + "Conference on Elementary Particle Physics: Moscow, "
+                    + 'Russia, August 20-26, 2015",\n          year = '
+                    + '"2017",\n         pages = "469-475",\n archiveprefix = '
+                    + '"arXiv",\n  primaryclass = "astro-ph.CO",\n        '
+                    + 'eprint = "1601.01475",\n           doi = '
+                    + '"10.1142/9789813224568_0076",\n}\n\n'
+                ),
             },
         )
 
@@ -1253,7 +1266,9 @@ class TestInspireMethods(unittest.TestCase):
                 iws.updateBibtex({"id": 123, "eprint": "2102.00000"}, bib, force=True),
                 (
                     True,
-                    '@Article{bla,\n         title = "{test}",\n        eprint = "2102.00000",\n}\n\n',
+                    pbWriter.rewrite(
+                        "@article{bla,\n\ttitle = {test},\n\teprint = {2102.00000}\n}\n"
+                    ),
                 ),
             )
             _w.assert_any_call(iws.warningJournal % (123))
@@ -1264,8 +1279,8 @@ class TestInspireMethods(unittest.TestCase):
                 "year": "2000",
                 "journal": "j",
             }
-            bibu = (
-                '@Article{bla,\n        author = "me",\n         title = "{mywork}",\n'
+            bibu = pbWriter.rewrite(
+                '@Article{bla,\n        author = "me",\n         title = "mywork",\n'
                 + '       journal = "j",\n          year = "2000",\n'
                 + '        eprint = "2101.00000",\n}\n\n'
             )
@@ -1292,17 +1307,19 @@ class TestInspireMethods(unittest.TestCase):
                 iws.updateBibtex(res, bib),
                 (
                     True,
-                    "@Article{bla,\n"
-                    + '        author = "me",\n'
-                    + '         title = "{mywork}",\n'
-                    + '       journal = "j",\n'
-                    + '        volume = "1",\n'
-                    + '          year = "2000",\n'
-                    + '         pages = "2",\n'
-                    + '        eprint = "2101.00000",\n'
-                    + '           doi = "1234",\n'
-                    + "}\n"
-                    + "\n",
+                    pbWriter.rewrite(
+                        "@Article{bla,\n"
+                        + '        author = "me",\n'
+                        + '         title = "mywork",\n'
+                        + '       journal = "j",\n'
+                        + '        volume = "1",\n'
+                        + '          year = "2000",\n'
+                        + '         pages = "2",\n'
+                        + '        eprint = "2101.00000",\n'
+                        + '           doi = "1234",\n'
+                        + "}\n"
+                        + "\n"
+                    ),
                 ),
             )
             _w.assert_called_once()
@@ -1321,17 +1338,19 @@ class TestInspireMethods(unittest.TestCase):
                 iws.updateBibtex(res, bib),
                 (
                     True,
-                    "@Article{bla,\n"
-                    + '        author = "me",\n'
-                    + '         title = "{mywork}",\n'
-                    + '       journal = "j",\n'
-                    + '        volume = "1",\n'
-                    + '          year = "2000",\n'
-                    + '         pages = "2",\n'
-                    + '        eprint = "2101.00000",\n'
-                    + '           doi = "1234",\n'
-                    + "}\n"
-                    + "\n",
+                    pbWriter.rewrite(
+                        "@Article{bla,\n"
+                        + '        author = "me",\n'
+                        + '         title = "mywork",\n'
+                        + '       journal = "j",\n'
+                        + '        volume = "1",\n'
+                        + '          year = "2000",\n'
+                        + '         pages = "2",\n'
+                        + '        eprint = "2101.00000",\n'
+                        + '           doi = "1234",\n'
+                        + "}\n"
+                        + "\n"
+                    ),
                 ),
             )
             bib = '@article{bla,\ntitle="test",\narxiv="2101.00000",\neprint="2103.00000"\n}\n\n'
@@ -1343,7 +1362,9 @@ class TestInspireMethods(unittest.TestCase):
                 ),
                 (
                     True,
-                    '@Article{bla,\n         title = "{test}",\n        eprint = "2102.00000",\n}\n\n',
+                    pbWriter.rewrite(
+                        '@Article{bla,\n         title = "test",\n        eprint = "2102.00000",\n}\n\n'
+                    ),
                 ),
             )
             res = {
@@ -1355,8 +1376,8 @@ class TestInspireMethods(unittest.TestCase):
                 "bibtex": '@article{bla,\ntitle="test",\npages="1234",\neprint="2103.00000"\n}\n\n',
             }
             bib = '@article{bla,\ntitle="test",\neprint="2103.00000"\n}\n\n'
-            bibu = (
-                '@Article{bla,\n        author = "me",\n         title = "{mywork}",\n'
+            bibu = pbWriter.rewrite(
+                '@Article{bla,\n        author = "me",\n         title = "mywork",\n'
                 + '       journal = "j",\n          year = "2000",\n'
                 + '         pages = "1234",\n'
                 + '        eprint = "2103.00000",\n}\n\n'
@@ -1371,8 +1392,8 @@ class TestInspireMethods(unittest.TestCase):
                 "bibtex": "@article{bla,\n",
             }
             bib = '@article{bla,\ntitle="test",\neprint="2103.00000"\n}\n\n'
-            bibu = (
-                '@Article{bla,\n        author = "me",\n         title = "{mywork}",\n'
+            bibu = pbWriter.rewrite(
+                '@Article{bla,\n        author = "me",\n         title = "mywork",\n'
                 + '       journal = "j",\n          year = "2000",\n'
                 + '        eprint = "2103.00000",\n}\n\n'
             )

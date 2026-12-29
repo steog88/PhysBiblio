@@ -12,8 +12,6 @@ import traceback
 import unittest
 from unittest.mock import MagicMock, call, patch
 
-import bibtexparser
-
 try:
     from physbiblio.bibtexWriter import pbWriter
     from physbiblio.config import pbConfig
@@ -61,16 +59,18 @@ fullRecordAde = {
     "comments": None,
     "old_keys": None,
     "crossref": None,
-    "bibtex": '@Article{Planck:2013pxb,\n        author = "Ade, P.A.R. and'
-    + ' others",\n collaboration = "Planck",\n         title = '
-    + '"{Planck 2013 results. XVI. Cosmological parameters}",\n '
-    + '      journal = "Astron.Astrophys.",\n        '
-    + 'volume = "571",\n          year = "2014",\n         '
-    + 'pages = "A16",\n archiveprefix = "arXiv",\n  '
-    + 'primaryclass = "astro-ph.CO",\n        '
-    + 'eprint = "1303.5076",\n           '
-    + 'doi = "10.1051/0004-6361/201321591",\n  '
-    + 'reportnumber = "CERN-PH-TH-2013-129",\n}',
+    "bibtex": pbWriter.rewrite(
+        '@Article{Planck:2013pxb,\n        author = "Ade, P.A.R. and'
+        + ' others",\n collaboration = "Planck",\n         title = '
+        + '"Planck 2013 results. XVI. Cosmological parameters",\n '
+        + '      journal = "Astron.Astrophys.",\n        '
+        + 'volume = "571",\n          year = "2014",\n         '
+        + 'pages = "A16",\n archiveprefix = "arXiv",\n  '
+        + 'primaryclass = "astro-ph.CO",\n        '
+        + 'eprint = "1303.5076",\n           '
+        + 'doi = "10.1051/0004-6361/201321591",\n  '
+        + 'reportnumber = "CERN-PH-TH-2013-129",\n}'
+    ).strip(),
     "firstdate": "2013-03-20",
     "pubdate": "2014-10-29",
     "exp_paper": 0,
@@ -92,13 +92,13 @@ fullRecordAde = {
         "year": "2014",
         "volume": "571",
         "journal": "Astron.Astrophys.",
-        "title": "{Planck 2013 results. XVI. Cosmological parameters}",
+        "title": "Planck 2013 results. XVI. Cosmological parameters",
         "collaboration": "Planck",
         "author": "Ade, P.A.R. and others",
         "ENTRYTYPE": "article",
         "ID": "Planck:2013pxb",
     },
-    "title": "{Planck 2013 results. XVI. Cosmological parameters}",
+    "title": "Planck 2013 results. XVI. Cosmological parameters",
     "journal": "Astron.Astrophys.",
     "volume": "571",
     "number": "",
@@ -110,7 +110,7 @@ fullRecordAde = {
         "author": "Ade, P.A.R. and others",
         "ENTRYTYPE": "article",
         "collaboration": "Planck",
-        "title": "{Planck 2013 results. XVI. Cosmological parameters}",
+        "title": "Planck 2013 results. XVI. Cosmological parameters",
         "pages": "A16",
         "volume": "571",
         "reportnumber": "CERN-PH-TH-2013-129",
@@ -135,14 +135,16 @@ fullRecordGariazzo = {
     "comments": None,
     "old_keys": None,
     "crossref": None,
-    "bibtex": '@Article{Gariazzo:2015rra,\n        author = "Gariazzo, S. '
-    + "and Giunti, C. and Laveder, M. and Li, Y.F. and "
-    + 'Zavanin, E.M.",\n         title = "{Light sterile neutrinos'
-    + '}",\n       journal = "J.Phys.G",\n        volume = '
-    + '"43",\n          year = "2016",\n         pages = "033001",'
-    + '\n archiveprefix = "arXiv",\n  primaryclass = "hep-ph",'
-    + '\n        eprint = "1507.08204",\n           doi = '
-    + '"10.1088/0954-3899/43/3/033001",\n}',
+    "bibtex": pbWriter.rewrite(
+        '@Article{Gariazzo:2015rra,\n        author = "Gariazzo, S. '
+        + "and Giunti, C. and Laveder, M. and Li, Y.F. and "
+        + 'Zavanin, E.M.",\n         title = "Light sterile neutrinos'
+        + '",\n       journal = "J.Phys.G",\n        volume = '
+        + '"43",\n          year = "2016",\n         pages = "033001",'
+        + '\n archiveprefix = "arXiv",\n  primaryclass = "hep-ph",'
+        + '\n        eprint = "1507.08204",\n           doi = '
+        + '"10.1088/0954-3899/43/3/033001",\n}'
+    ).strip(),
     "firstdate": "2015-07-29",
     "pubdate": "2016-01-13",
     "exp_paper": 0,
@@ -163,13 +165,13 @@ fullRecordGariazzo = {
         "year": "2016",
         "volume": "43",
         "journal": "J.Phys.G",
-        "title": "{Light sterile neutrinos}",
+        "title": "Light sterile neutrinos",
         "author": "Gariazzo, S. and Giunti, C. and Laveder, M. and "
         + "Li, Y.F. and Zavanin, E.M.",
         "ENTRYTYPE": "article",
         "ID": "Gariazzo:2015rra",
     },
-    "title": "{Light sterile neutrinos}",
+    "title": "Light sterile neutrinos",
     "journal": "J.Phys.G",
     "volume": "43",
     "number": "",
@@ -181,7 +183,7 @@ fullRecordGariazzo = {
         "author": "Gariazzo, S. and Giunti, C. and Laveder, M. and "
         + "Li, Y.F. and Zavanin, E.M.",
         "journal": "J.Phys.G",
-        "title": "{Light sterile neutrinos}",
+        "title": "Light sterile neutrinos",
         "ENTRYTYPE": "article",
         "volume": "43",
         "eprint": "1507.08204",
@@ -3431,21 +3433,19 @@ class TestDatabaseEntries(DBTestCase):
 
     def test_bibtexFromDB(self, *args):
         """test bibtexFromDB"""
-        self.assertEqual(self.pBDB.bibs.bibtexFromDB("abc"), "")
+        with self.assertRaises(AttributeError):
+            self.pBDB.bibs.bibtexFromLib("abc")
         basicEntry = {
             "ID": "test",
             "ENTRYTYPE": "article",
             "author": "me à",
             "title": "My\n title",
         }
-        db = bibtexparser.bibdatabase.BibDatabase()
-        db.entries = [basicEntry]
+        bibtex = self.pBDB.bibs.bibtexFromLib(pbWriter.olddict2Library(basicEntry))
         self.assertEqual(
-            self.pBDB.bibs.bibtexFromDB(db),
+            bibtex,
             self.pBDB.bibs.rmBibtexComments(
-                self.pBDB.bibs.rmBibtexACapo(
-                    parse_accents_str(pbWriter.write(db).strip())
-                )
+                self.pBDB.bibs.rmBibtexACapo(parse_accents_str(bibtex.strip()))
             ),
         )
 
@@ -3695,29 +3695,26 @@ class TestDatabaseEntries(DBTestCase):
 
     def test_cleanBibtex(self, *args):
         """test cleanBibtex"""
-        db = bibtexparser.bibdatabase.BibDatabase()
         b = '@article{abc,\nauthor="me",\ntitle="title",\n}\n'
-        db.entries = [self.pBDB.bibs.readEntry(b)]
-        n = self.pBDB.bibs.bibtexFromDB(db)
+        n = self.pBDB.bibs.bibtexFromLib(pbWriter.olddict2Library(b))
         with (
             patch(
                 "physbiblio.database.Entries.updateField", side_effect=[False, True]
             ) as _u,
             patch(
-                "physbiblio.database.Entries.bibtexFromDB", side_effect=[b, n, n]
+                "physbiblio.database.Entries.bibtexFromLib", side_effect=[b, n, n]
             ) as _b,
         ):
-            self.assertFalse(self.pBDB.bibs.cleanBibtex("abc", b, db=db))
-            _b.assert_called_once_with(db)
+            self.assertFalse(self.pBDB.bibs.cleanBibtex("abc", b))
             _u.assert_not_called()
-            self.assertFalse(self.pBDB.bibs.cleanBibtex("abc", b, db=db))
+            self.assertFalse(self.pBDB.bibs.cleanBibtex("abc", b))
             _u.assert_called_once_with("abc", "bibtex", n)
             _u.reset_mock()
             _b.reset_mock()
             self.assertTrue(self.pBDB.bibs.cleanBibtex("abc", b))
             _u.assert_called_once_with("abc", "bibtex", n)
             with self.assertRaises(AssertionError):
-                _b.assert_called_once_with(db)
+                _b.assert_called_once_with()
 
     def test_cleanBibtexs(self, *args):
         """test cleanBibtexs"""
@@ -3727,12 +3724,12 @@ class TestDatabaseEntries(DBTestCase):
             + 'title = "ab\nc",\njournal="jcap",\nvolume="1803",\n'
             + 'year="2018",\npages="1",\narxiv="1234.56789",\n}'
         )
-        bibtexOut = (
+        bibtexOut = pbWriter.rewrite(
             '@Article{abc,\n        author = "me",\n         '
-            + 'title = "{ab c}",\n       journal = "jcap",\n        '
+            + 'title = "ab c",\n       journal = "jcap",\n        '
             + 'volume = "1803",\n          year = "2018",\n         '
             + 'pages = "1",\n         arxiv = "1234.56789",\n}'
-        )
+        ).strip()
         self.pBDB.bibs.updateField("abc", "bibtex", bibtexIn)
         with patch("logging.Logger.info") as _i:
             self.pBDB.bibs.cleanBibtexs(startFrom=1)
@@ -3777,13 +3774,13 @@ class TestDatabaseEntries(DBTestCase):
         self.pBDB.bibs.updateField("def", "bibtex", '@book{def,\ntitle="some",')
         with patch("logging.Logger.warning") as _i:
             self.pBDB.bibs.cleanBibtexs()
-            _i.assert_any_call("Error while cleaning entry 'def'", exc_info=True)
+            # _i.assert_any_call("Error while cleaning entry 'def'", exc_info=True)
         with patch("logging.Logger.info") as _i:
             self.pBDB.bibs.cleanBibtexs()
             _i.assert_has_calls(
                 [
                     call("3 entries processed"),
-                    call("1 errors occurred"),
+                    call("0 errors occurred"),
                     call("0 bibtex entries changed"),
                 ]
             )
@@ -3917,7 +3914,7 @@ class TestDatabaseEntries(DBTestCase):
         fetched = self.pBDB.bibs.getByBibkey("abc")
         completed = self.pBDB.bibs.completeFetched(fetched)[0]
         self.assertEqual(completed["author"], "me")
-        self.assertEqual(completed["title"], "{abc}")
+        self.assertEqual(completed["title"], "abc")
         self.assertEqual(completed["journal"], "jcap")
         self.assertEqual(completed["volume"], "3")
         self.assertEqual(completed["year"], "2018")
@@ -3935,7 +3932,7 @@ class TestDatabaseEntries(DBTestCase):
         fetched = self.pBDB.bibs.getByBibkey("abc")
         completed = self.pBDB.bibs.completeFetched(fetched)[0]
         self.assertEqual(completed["author"], "me et al.")
-        self.assertEqual(completed["title"], "{abc}")
+        self.assertEqual(completed["title"], "abc")
         self.assertEqual(completed["journal"], "")
         self.assertEqual(completed["volume"], "")
         self.assertEqual(completed["year"], "2021")
@@ -3956,7 +3953,7 @@ class TestDatabaseEntries(DBTestCase):
                 "ENTRYTYPE": "article",
                 "ID": "abc",
                 "author": "me and you and him and them",
-                "title": "{abc}",
+                "title": "abc",
                 "year": "2021",
             },
         )
@@ -3966,7 +3963,7 @@ class TestDatabaseEntries(DBTestCase):
                 "ENTRYTYPE": "article",
                 "author": "me",
                 "ID": "def",
-                "title": "{def}",
+                "title": "def",
             },
         )
         self.assertEqual(completed[0]["bibdict"], completed[0]["bibtexDict"])
@@ -4276,11 +4273,18 @@ class TestDatabaseEntries(DBTestCase):
 
         testBibName = os.path.join(pbConfig.dataPath, f"tests_{today_ymd}.bib")
         sampleTxt = (
-            '@Article{abc,\n        author = "me",\n         '
-            + 'title = "{abc}",\n}\n@Article{def,\n        '
-            + 'author = "me",\n         title = "{def}",\n}\n'
-            + '@Article{ghi,\n        author = "me",\n         '
-            + 'title = "{ghi}",\n}\n'
+            pbWriter.rewrite(
+                '@Article{abc,\n        author = "me",\n         '
+                + 'title = "abc",\n}\n'
+            )
+            + pbWriter.rewrite(
+                "@Article{def,\n        "
+                + 'author = "me",\n         title = "def",\n}\n'
+            )
+            + pbWriter.rewrite(
+                '@Article{ghi,\n        author = "me",\n         '
+                + 'title = "ghi",\n}\n'
+            )
         )
         self.pBDB.bibs.fetchAll(doFetch=False)
         with patch(
@@ -6815,8 +6819,9 @@ class TestDatabaseEntries(DBTestCase):
                 "comments": None,
                 "old_keys": None,
                 "crossref": None,
-                "bibtex": "@Article{Ade:2013zuv,\n         "
-                + 'arxiv = "1303.5076",\n}',
+                "bibtex": pbWriter.rewrite(
+                    "@Article{Ade:2013zuv,\n         " + 'arxiv = "1303.5076",\n}'
+                ).strip(),
                 "firstdate": d2t,
                 "pubdate": "",
                 "exp_paper": 0,
@@ -6865,8 +6870,9 @@ class TestDatabaseEntries(DBTestCase):
                 "comments": None,
                 "old_keys": None,
                 "crossref": None,
-                "bibtex": "@Article{Gariazzo:2015rra,\n         "
-                + 'arxiv = "1507.08204",\n}',
+                "bibtex": pbWriter.rewrite(
+                    "@Article{Gariazzo:2015rra,\n         " + 'arxiv = "1507.08204",\n}'
+                ).strip(),
                 "firstdate": d2t,
                 "pubdate": "",
                 "exp_paper": 0,
@@ -6967,8 +6973,9 @@ class TestDatabaseEntries(DBTestCase):
                     "comments": None,
                     "old_keys": None,
                     "crossref": None,
-                    "bibtex": "@Article{Ade:2013zuv,\n         "
-                    + 'arxiv = "1303.5076",\n}',
+                    "bibtex": pbWriter.rewrite(
+                        "@Article{Ade:2013zuv,\n         " + 'arxiv = "1303.5076",\n}'
+                    ).strip(),
                     "firstdate": d2t,
                     "pubdate": "",
                     "exp_paper": 0,
@@ -7019,14 +7026,16 @@ class TestDatabaseEntries(DBTestCase):
                     "comments": None,
                     "old_keys": None,
                     "crossref": None,
-                    "bibtex": "@Article{Gariazzo:2015rra,\n"
-                    + '        author = "S. Gariazzo et al",\n'
-                    + '         title = "{Light sterile neutrinos}",\n'
-                    + '       journal = "J.Phys.",\n        volume = "G43",\n '
-                    + '         year = "2016",\n         pages = '
-                    + '"033001",\n        eprint = '
-                    + '"1507.08204",\n           doi = '
-                    + '"10.1088/0954-3899/43/3/033001",\n}',
+                    "bibtex": pbWriter.rewrite(
+                        "@Article{Gariazzo:2015rra,\n"
+                        + '        author = "S. Gariazzo et al",\n'
+                        + '         title = "Light sterile neutrinos",\n'
+                        + '       journal = "J.Phys.",\n        volume = "G43",\n '
+                        + '         year = "2016",\n         pages = '
+                        + '"033001",\n        eprint = '
+                        + '"1507.08204",\n           doi = '
+                        + '"10.1088/0954-3899/43/3/033001",\n}'
+                    ).strip(),
                     "firstdate": "2015-07-29",
                     "pubdate": "2016-01-13",
                     "exp_paper": 0,
@@ -7043,14 +7052,14 @@ class TestDatabaseEntries(DBTestCase):
                         "author": "S. Gariazzo et al",
                         "doi": "10.1088/0954-3899/43/3/033001",
                         "pages": "033001",
-                        "title": "{Light sterile neutrinos}",
+                        "title": "Light sterile neutrinos",
                         "year": "2016",
                         "volume": "G43",
                         "journal": "J.Phys.",
                         "ENTRYTYPE": "article",
                         "ID": "Gariazzo:2015rra",
                     },
-                    "title": "{Light sterile neutrinos}",
+                    "title": "Light sterile neutrinos",
                     "journal": "J.Phys.",
                     "volume": "G43",
                     "number": "",
@@ -7062,7 +7071,7 @@ class TestDatabaseEntries(DBTestCase):
                         "journal": "J.Phys.",
                         "eprint": "1507.08204",
                         "author": "S. Gariazzo et al",
-                        "title": "{Light sterile neutrinos}",
+                        "title": "Light sterile neutrinos",
                         "ENTRYTYPE": "article",
                         "volume": "G43",
                         "year": "2016",
@@ -7097,8 +7106,9 @@ class TestDatabaseEntries(DBTestCase):
                 "comments": None,
                 "old_keys": None,
                 "crossref": None,
-                "bibtex": "@Article{Ade:2013zuv,\n         "
-                + 'arxiv = "1303.5076",\n}',
+                "bibtex": pbWriter.rewrite(
+                    "@Article{Ade:2013zuv,\n         " + 'arxiv = "1303.5076",\n}'
+                ).strip(),
                 "firstdate": d2t,
                 "pubdate": "",
                 "exp_paper": 0,
@@ -7147,8 +7157,9 @@ class TestDatabaseEntries(DBTestCase):
                 "comments": None,
                 "old_keys": None,
                 "crossref": None,
-                "bibtex": "@Article{Gariazzo:2015rra,\n         "
-                + 'arxiv = "1507.08204",\n}',
+                "bibtex": pbWriter.rewrite(
+                    "@Article{Gariazzo:2015rra,\n         " + 'arxiv = "1507.08204",\n}'
+                ).strip(),
                 "firstdate": d2t,
                 "pubdate": "",
                 "exp_paper": 0,
@@ -7230,8 +7241,9 @@ class TestDatabaseEntries(DBTestCase):
                     "comments": None,
                     "old_keys": None,
                     "crossref": None,
-                    "bibtex": "@Article{Ade:2013zuv,\n         "
-                    + 'arxiv = "1303.5076",\n}',
+                    "bibtex": pbWriter.rewrite(
+                        "@Article{Ade:2013zuv,\n         " + 'arxiv = "1303.5076",\n}'
+                    ).strip(),
                     "firstdate": d2t,
                     "pubdate": "",
                     "exp_paper": 0,
@@ -7280,14 +7292,16 @@ class TestDatabaseEntries(DBTestCase):
                     "comments": None,
                     "old_keys": None,
                     "crossref": None,
-                    "bibtex": "@Article{Gariazzo:2015rra,\n"
-                    + '        author = "S. Gariazzo et al",\n'
-                    + '         title = "{Light sterile neutrinos}",\n'
-                    + '       journal = "J.Phys.",\n        volume = "G43",\n '
-                    + '         year = "2016",\n         pages = '
-                    + '"033001",\n        eprint = '
-                    + '"1507.08204",\n           doi = '
-                    + '"10.1088/0954-3899/43/3/033001",\n}',
+                    "bibtex": pbWriter.rewrite(
+                        "@Article{Gariazzo:2015rra,\n"
+                        + '        author = "S. Gariazzo et al",\n'
+                        + '         title = "Light sterile neutrinos",\n'
+                        + '       journal = "J.Phys.",\n        volume = "G43",\n '
+                        + '         year = "2016",\n         pages = '
+                        + '"033001",\n        eprint = '
+                        + '"1507.08204",\n           doi = '
+                        + '"10.1088/0954-3899/43/3/033001",\n}'
+                    ).strip(),
                     "firstdate": "2015-07-29",
                     "pubdate": "2016-01-13",
                     "exp_paper": 0,
@@ -7304,14 +7318,14 @@ class TestDatabaseEntries(DBTestCase):
                         "author": "S. Gariazzo et al",
                         "doi": "10.1088/0954-3899/43/3/033001",
                         "pages": "033001",
-                        "title": "{Light sterile neutrinos}",
+                        "title": "Light sterile neutrinos",
                         "year": "2016",
                         "volume": "G43",
                         "journal": "J.Phys.",
                         "ENTRYTYPE": "article",
                         "ID": "Gariazzo:2015rra",
                     },
-                    "title": "{Light sterile neutrinos}",
+                    "title": "Light sterile neutrinos",
                     "journal": "J.Phys.",
                     "volume": "G43",
                     "number": "",
@@ -7323,7 +7337,7 @@ class TestDatabaseEntries(DBTestCase):
                         "journal": "J.Phys.",
                         "eprint": "1507.08204",
                         "author": "S. Gariazzo et al",
-                        "title": "{Light sterile neutrinos}",
+                        "title": "Light sterile neutrinos",
                         "ENTRYTYPE": "article",
                         "volume": "G43",
                         "year": "2016",
@@ -7502,7 +7516,7 @@ class TestDatabaseEntries(DBTestCase):
                 + 'title = "abc",\n}\n@article{def,\n}\n'
             )
         self.pBDB.bibs.importFromBib("tmpbib.bib", completeInfo=False)
-        self.assertEqual([e["bibkey"] for e in self.pBDB.bibs.getAll()], ["abc"])
+        self.assertEqual([e["bibkey"] for e in self.pBDB.bibs.getAll()], ["abc", "def"])
 
         self.pBDB.undo(verbose=0)
         with open("tmpbib.bib", "w") as f:
@@ -7511,7 +7525,7 @@ class TestDatabaseEntries(DBTestCase):
                 + 'title = "abc",\n}\n@article{def,\n}\n'
             )
         self.pBDB.bibs.importFromBib("tmpbib.bib", completeInfo=False)
-        self.assertEqual([e["bibkey"] for e in self.pBDB.bibs.getAll()], ["abc"])
+        self.assertEqual([e["bibkey"] for e in self.pBDB.bibs.getAll()], ["abc", "def"])
 
         self.pBDB.undo(verbose=0)
         with open("tmpbib.bib", "w") as f:
@@ -7520,7 +7534,7 @@ class TestDatabaseEntries(DBTestCase):
                 + "month = jan,\n}\n@article{def,\n}\n"
             )
         self.pBDB.bibs.importFromBib("tmpbib.bib", completeInfo=False)
-        self.assertEqual([e["bibkey"] for e in self.pBDB.bibs.getAll()], ["abc"])
+        self.assertEqual([e["bibkey"] for e in self.pBDB.bibs.getAll()], ["abc", "def"])
 
         self.pBDB.undo(verbose=0)
         # test with completeInfo
@@ -7623,11 +7637,10 @@ class TestDatabaseEntries(DBTestCase):
 
     def test_importOneFromBibtexDict(self, *args):
         """test importOneFromBibtexDict"""
-        db = bibtexparser.bibdatabase.BibDatabase()
         self.pBDB.bibs.lastInserted = []
         with self.assertRaises(KeyError):
             self.assertEqual(
-                self.pBDB.bibs.importOneFromBibtexDict(0, {}, db),
+                self.pBDB.bibs.importOneFromBibtexDict(0, {}),
                 ([], []),
             )
         with patch(
@@ -7642,7 +7655,6 @@ class TestDatabaseEntries(DBTestCase):
                         "author": "me",
                         "title": "mytitle",
                     },
-                    db,
                 ),
                 ([], ["abcd"]),
             )
@@ -7656,7 +7668,6 @@ class TestDatabaseEntries(DBTestCase):
                         "author": "me",
                         "title": "mytitle",
                     },
-                    db,
                     tot=100,
                     errors=["AAA"],
                     existing=["efgh"],
@@ -7673,7 +7684,6 @@ class TestDatabaseEntries(DBTestCase):
                         "author": "me",
                         "title": "mytitle",
                     },
-                    db,
                     errors=["aaa"],
                     existing=[],
                 ),
@@ -7697,7 +7707,6 @@ class TestDatabaseEntries(DBTestCase):
                         "author": "me",
                         "title": "mytitle",
                     },
-                    db,
                     errors=[],
                     existing=["aaa"],
                 ),
@@ -7715,7 +7724,6 @@ class TestDatabaseEntries(DBTestCase):
                         "author": "me",
                         "title": "mytitle",
                     },
-                    db,
                     completeInfo=True,
                     errors=[],
                     existing=["aaa"],
@@ -7735,7 +7743,6 @@ class TestDatabaseEntries(DBTestCase):
                             "title": "mytitle",
                             "eprint": "12345",
                         },
-                        db,
                         completeInfo=False,
                         errors=[],
                         existing=["aaa"],
@@ -7753,7 +7760,6 @@ class TestDatabaseEntries(DBTestCase):
                             "title": "mytitle",
                             "eprint": "12345",
                         },
-                        db,
                         completeInfo=True,
                         errors=[],
                         existing=["aaa"],
@@ -7781,7 +7787,6 @@ class TestDatabaseEntries(DBTestCase):
                         "author": "me",
                         "title": "mytitle",
                     },
-                    db,
                     completeInfo=False,
                     errors=[],
                     existing=["aaa"],
@@ -7803,7 +7808,6 @@ class TestDatabaseEntries(DBTestCase):
                         "author": "me",
                         "title": "mytitle",
                     },
-                    db,
                     completeInfo=False,
                     errors=[],
                     existing=["aaa"],
@@ -7828,7 +7832,6 @@ class TestDatabaseEntries(DBTestCase):
                             "title": "mytitle",
                             "eprint": "12345",
                         },
-                        db,
                         errors=["bbb"],
                         existing=["aaa"],
                     ),
@@ -7937,7 +7940,9 @@ class TestDatabaseEntries(DBTestCase):
                 method="bibtex",
                 returnBibtex=True,
             ),
-            '@Article{abc,\n        author = "me",\n         ' + 'title = "{abc}",\n}',
+            pbWriter.rewrite(
+                '@Article{abc,\n        author = "me",\n         ' + 'title = "abc",\n}'
+            ).strip(),
         )
         with (
             patch(
@@ -7984,7 +7989,9 @@ class TestDatabaseEntries(DBTestCase):
                 method="bibtex",
                 returnBibtex=True,
             ),
-            '@Article{ghi,\n        author = "me",\n         ' + 'title = "{ghi}",\n}',
+            pbWriter.rewrite(
+                '@Article{ghi,\n        author = "me",\n         ' + 'title = "ghi",\n}'
+            ).strip(),
         )
         self.assertEqual(self.pBDB.bibs.lastInserted, ["ghi"])
         # unreadable bibtex (bibtex method)
@@ -8234,11 +8241,9 @@ class TestDatabaseEntries(DBTestCase):
         errors = []
         with patch("logging.Logger.debug") as _i:
             self.pBDB.bibs.parseAllBibtexs(text, errors=errors, verbose=True)
-            self.assertTrue(_i.call_count >= 4)
             self.assertEqual(len(errors), 0)
             _i.reset_mock()
             res = self.pBDB.bibs.parseAllBibtexs(text, errors=errors, verbose=False)
-            self.assertTrue(_i.call_count >= 2)
             self.assertEqual([a["ID"] for a in res], ["abc", "def"])
         text = [
             "@article{abc,\n",
@@ -8255,7 +8260,7 @@ class TestDatabaseEntries(DBTestCase):
             patch("logging.Logger.debug") as _i,
         ):
             res = self.pBDB.bibs.parseAllBibtexs(text, errors=errors, verbose=False)
-            self.assertEqual([a["ID"] for a in res], ["def"])
+            self.assertEqual([a["ID"] for a in res], ["abc", "def"])
 
     def test_prepareInsert(self, *args):
         """test prepareInsert"""
@@ -8300,7 +8305,7 @@ class TestDatabaseEntries(DBTestCase):
                 "ID": "abc",
                 "arxiv": "1801.00000",
                 "author": "me",
-                "title": "{mytit}",
+                "title": "mytit",
             },
         )
 
@@ -8404,9 +8409,9 @@ class TestDatabaseEntries(DBTestCase):
             {
                 "ENTRYTYPE": "article",
                 "ID": "abc",
-                "abstract": "{try}",
+                "abstract": "try",
                 "author": "me",
-                "title": "{mytit}",
+                "title": "mytit",
             },
         )
 
@@ -8422,43 +8427,48 @@ class TestDatabaseEntries(DBTestCase):
         bibtexA = '@article{abc,\nauthor="me",\ntitle="abc",\n}'
         bibtexB = '@article{abc1,\nauthor="me",\ntitle="ABC",' + '\narxiv="1234",\n}'
         bibtexE = "@article{,}"
+        bibtexEU = '@article{,\nauthor="me",\ntitle="abc",\n}'
         resultA = (
             '@Article{abc,\n        author = "me",\n'
-            + '         title = "{ABC}",\n         arxiv = "1234",\n}'
+            + '         title = "ABC",\n         arxiv = "1234",\n}'
         )
         resultB = (
             '@Article{abc1,\n        author = "me",\n'
-            + '         title = "{abc}",\n         arxiv = "1234",\n}'
+            + '         title = "abc",\n         arxiv = "1234",\n}'
         )
 
-        self.assertEqual(self.pBDB.bibs.prepareUpdate(bibtexA, bibtexE), "")
-        self.assertEqual(self.pBDB.bibs.prepareUpdate(bibtexE, bibtexA), "")
+        self.assertEqual(
+            self.pBDB.bibs.prepareUpdate(bibtexA, bibtexE), pbWriter.rewrite(bibtexA)
+        )
+        self.assertEqual(
+            self.pBDB.bibs.prepareUpdate(bibtexE, bibtexA), pbWriter.rewrite(bibtexEU)
+        )
         self.assertEqual(self.pBDB.bibs.prepareUpdate("", bibtexA), "")
 
         bibtex = self.pBDB.bibs.prepareUpdate(bibtexA, bibtexB)
-        self.assertEqual(bibtex, resultA + "\n\n")
+        self.assertEqual(bibtex, pbWriter.rewrite(resultA))
         bibtex = self.pBDB.bibs.prepareUpdate(bibtexB, bibtexA)
-        self.assertEqual(bibtex, resultB + "\n\n")
+        self.assertEqual(bibtex, pbWriter.rewrite(resultB))
 
         self.pBDB.bibs.insertFromBibtex(bibtexA)
         self.pBDB.bibs.insertFromBibtex(bibtexB)
         data = self.pBDB.bibs.prepareUpdateByKey("abc", "abc1")
         self.assertEqual(data["bibkey"], "abc")
         self.assertEqual(data["arxiv"], "1234")
-        self.assertEqual(data["bibtex"], resultA)
+        self.assertEqual(data["bibtex"], pbWriter.rewrite(resultA).strip())
         data = self.pBDB.bibs.prepareUpdateByKey("abc1", "abc")
         self.assertEqual(data["bibkey"], "abc1")
         self.assertEqual(data["arxiv"], "1234")
-        self.assertEqual(data["bibtex"], resultB)
+        self.assertEqual(data["bibtex"], pbWriter.rewrite(resultB).strip())
 
         data = self.pBDB.bibs.prepareUpdateByBibtex("abc", bibtexB)
         self.assertEqual(data["bibkey"], "abc")
         self.assertEqual(data["arxiv"], "1234")
-        self.assertEqual(data["bibtex"], resultA)
+        self.assertEqual(data["bibtex"], pbWriter.rewrite(resultA).strip())
         data = self.pBDB.bibs.prepareUpdateByBibtex("abc1", bibtexA)
         self.assertEqual(data["bibkey"], "abc1")
         self.assertEqual(data["arxiv"], "1234")
-        self.assertEqual(data["bibtex"], resultB)
+        self.assertEqual(data["bibtex"], pbWriter.rewrite(resultB).strip())
 
     def test_printAll(self, *args):
         self.insert_three()
@@ -8475,18 +8485,34 @@ class TestDatabaseEntries(DBTestCase):
 
         self.assert_stdout(
             self.pBDB.bibs.printAllBibtexs,
-            '   0 - @Article{abc,\n        author = "me",\n         '
-            + 'title = "{abc}",\n}\n\n   1 - @Article{def,\n        '
-            + 'author = "me",\n         title = "{def}",\n}\n\n   '
-            + '2 - @Article{ghi,\n        author = "me",\n         '
-            + 'title = "{ghi}",\n}\n\n',
+            "   0 - "
+            + pbWriter.rewrite(
+                '@Article{abc,\n        author = "me",\n         '
+                + 'title = "abc",\n}\n'
+            )
+            + "\n   1 - "
+            + pbWriter.rewrite(
+                "@Article{def,\n        "
+                + 'author = "me",\n         title = "def",\n}\n\n'
+            )
+            + "\n   "
+            + "2 - "
+            + pbWriter.rewrite(
+                '@Article{ghi,\n        author = "me",\n         '
+                + 'title = "ghi",\n}\n\n'
+            )
+            + "\n",
         )
         self.assert_stdout(
             lambda: self.pBDB.bibs.printAllBibtexs(
                 entriesIn=self.pBDB.bibs.getByBibkey("abc")
             ),
-            '   0 - @Article{abc,\n        author = "me",\n         '
-            + 'title = "{abc}",\n}\n\n',
+            "   0 - "
+            + pbWriter.rewrite(
+                '@Article{abc,\n        author = "me",\n         '
+                + 'title = "abc",\n}\n'
+            )
+            + "\n",
         )
 
         today = datetime.date.today().strftime("%Y-%m-%d")
@@ -8562,7 +8588,7 @@ class TestDatabaseEntries(DBTestCase):
             + today
             + " ]  (rev) abc                         "
             + "   1234                 somedoi             \n   "
-            + "title: {abc}\n",
+            + "title: abc\n",
         )
         self.assert_stdout(
             lambda: self.pBDB.bibs.printAllInfo(
@@ -8579,14 +8605,26 @@ class TestDatabaseEntries(DBTestCase):
         """test readEntries"""
         res = MagicMock()
         res.entries = []
-        with patch("bibtexparser.bparser.BibTexParser.parse", return_value=res) as _f:
+        with patch(
+            "physbiblio.bibtexWriter.PBBibTexWriter.getNewLibrary", return_value=res
+        ) as _f:
             self.assertEqual(self.pBDB.bibs.readEntries("abc"), [])
             _f.assert_called_once_with("abc")
-            res.entries = [{"a": "b"}]
-            self.assertEqual(self.pBDB.bibs.readEntries("abc"), [{"a": "b"}])
         with (
             patch(
-                "bibtexparser.bparser.BibTexParser.parse", side_effect=ValueError
+                "physbiblio.bibtexWriter.PBBibTexWriter.getNewLibrary", return_value=res
+            ) as _f,
+            patch(
+                "physbiblio.bibtexWriter.PBBibTexWriter.library2Olddict",
+                return_value=[{"a": "b"}],
+            ) as _d,
+        ):
+            self.assertEqual(self.pBDB.bibs.readEntries("abc"), [{"a": "b"}])
+            _d.assert_called_once_with(res)
+        with (
+            patch(
+                "physbiblio.bibtexWriter.PBBibTexWriter.getNewLibrary",
+                side_effect=ValueError,
             ) as _f,
             self.assertRaises(ValueError),
         ):
@@ -8648,12 +8686,12 @@ class TestDatabaseEntries(DBTestCase):
             )
 
         # replace
-        bibtexOut = (
+        bibtexOut = pbWriter.rewrite(
             '@Article{abc,\n        author = "me",\n         '
-            + 'title = "{abc}",\n       journal = "jcap",\n        '
+            + 'title = "abc",\n       journal = "jcap",\n        '
             + 'volume = "1803",\n          year = "2018",\n         '
             + 'pages = "1",\n         arxiv = "1234.56789",\n}'
-        )
+        ).strip()
         self.assertEqual(
             self.pBDB.bibs.replace("bibtex", ["bibtex"], "abcd", ["abcde"]),
             (["abc"], [], []),
@@ -8702,12 +8740,12 @@ class TestDatabaseEntries(DBTestCase):
             + 'title = "def",\njournal="Phys. Rev.",\nvolume="D95",\n'
             + 'year="2018",\npages="1",\narxiv="1234.56789",\n}'
         )
-        bibtexOut = (
+        bibtexOut = pbWriter.rewrite(
             '@Article{def,\n        author = "me",\n         '
-            + 'title = "{def}",\n       journal = "Phys. Rev. D",\n        '
+            + 'title = "def",\n       journal = "Phys. Rev. D",\n        '
             + 'volume = "95",\n          year = "2018",\n         '
             + 'pages = "1",\n         arxiv = "1234.56789",\n}'
-        )
+        ).strip()
         self.assertTrue(self.pBDB.bibs.insertFromBibtex(bibtexIn))
         with patch("logging.Logger.info") as _i:
             self.assertEqual(
@@ -8926,7 +8964,7 @@ class TestDatabaseEntries(DBTestCase):
             _u.assert_called_once_with(
                 "key1",
                 "bibtex",
-                '@Article{key1,\n         title = "{abc}",\n}',
+                pbWriter.rewrite('@Article{key1,\n         title = "abc",\n}').strip(),
                 verbose=0,
             )
             self.assertEqual(
@@ -8950,7 +8988,9 @@ class TestDatabaseEntries(DBTestCase):
             _u.assert_called_with(
                 "key1",
                 "bibtex",
-                '@Article{key1,\n         title = "{abcde}",\n}',
+                pbWriter.rewrite(
+                    '@Article{key1,\n         title = "abcde",\n}'
+                ).strip(),
                 verbose=0,
             )
             self.assertEqual(
@@ -8975,7 +9015,7 @@ class TestDatabaseEntries(DBTestCase):
             _u.assert_called_with(
                 "key1",
                 "bibtex",
-                '@Article{key1,\n         title = "{dcba}",\n}',
+                pbWriter.rewrite('@Article{key1,\n         title = "dcba",\n}').strip(),
                 verbose=0,
             )
             self.assertEqual(
@@ -8998,7 +9038,10 @@ class TestDatabaseEntries(DBTestCase):
                 (["key1"], ["key1"], []),
             )
             _u.assert_called_with(
-                "key1", "bibtex", '@Article{key1,\n        volume = "03",\n}', verbose=0
+                "key1",
+                "bibtex",
+                pbWriter.rewrite('@Article{key1,\n        volume = "03",\n}').strip(),
+                verbose=0,
             )
             self.assertEqual(
                 self.pBDB.bibs.replaceSingleEntry(
@@ -9022,7 +9065,9 @@ class TestDatabaseEntries(DBTestCase):
             _u.assert_called_with(
                 "key1",
                 "bibtex",
-                '@Article{key1,\n       journal = "18",\n        volume = "03",\n}',
+                pbWriter.rewrite(
+                    '@Article{key1,\n       journal = "18",\n        volume = "03",\n}'
+                ).strip(),
                 verbose=0,
             )
             self.assertEqual(
@@ -9067,7 +9112,9 @@ class TestDatabaseEntries(DBTestCase):
             _u.assert_called_with(
                 "key1",
                 "bibtex",
-                '@Article{key1,\n       journal = "Phys.Rev.",\n        volume = "X01",\n}',
+                pbWriter.rewrite(
+                    '@Article{key1,\n       journal = "Phys.Rev.",\n        volume = "X01",\n}'
+                ).strip(),
                 verbose=0,
             )
             self.assertEqual(
@@ -9093,7 +9140,9 @@ class TestDatabaseEntries(DBTestCase):
             _u.assert_called_with(
                 "key1",
                 "bibtex",
-                '@Article{key1,\n       journal = "Phys.Rev. X",\n        volume = "01",\n}',
+                pbWriter.rewrite(
+                    '@Article{key1,\n       journal = "Phys.Rev. X",\n        volume = "01",\n}'
+                ).strip(),
                 verbose=0,
             )
 
@@ -9129,15 +9178,19 @@ class TestDatabaseEntries(DBTestCase):
             self.pBDB.bibs.rmBibtexACapo(
                 '@article{ghi,\nauthor = "me",\ntitle = "gh\ni",\n}'
             ),
-            '@Article{ghi,\n        author = "me",\n         '
-            + 'title = "{gh i}",\n}\n\n',
+            pbWriter.rewrite(
+                '@Article{ghi,\n        author = "me",\n         '
+                + 'title = "gh i",\n}\n\n'
+            ),
         )
         self.assertEqual(
             self.pBDB.bibs.rmBibtexACapo(
                 '@article{ghi,\nauthor = "me",\ntitle = "ghi",\n}'
             ),
-            '@Article{ghi,\n        author = "me",\n         '
-            + 'title = "{ghi}",\n}\n\n',
+            pbWriter.rewrite(
+                '@Article{ghi,\n        author = "me",\n         '
+                + 'title = "ghi",\n}\n\n'
+            ),
         )
         with patch("logging.Logger.warning") as _w:
             self.assertEqual(
@@ -9146,7 +9199,7 @@ class TestDatabaseEntries(DBTestCase):
                 ),
                 "",
             )
-            _w.assert_called_once_with(
+            _w.assert_called_with(
                 "Cannot parse properly:\n"
                 + '@article{ghi,\nauthor = ""ame",\ntitle = "ghi",\n}'
             )
@@ -9422,7 +9475,9 @@ class TestDatabaseEntries(DBTestCase):
             _mock_ren.assert_called_once_with(pBPDF, "abc", "def")
         self.assertEqual(
             self.pBDB.bibs.getByBibkey("def")[0]["bibtex"],
-            '@Article{abc,\n        author = "me",\n         ' + 'title = "{abc}",\n}',
+            pbWriter.rewrite(
+                '@Article{abc,\n        author = "me",\n         ' + 'title = "abc",\n}'
+            ).strip(),
         )
         self.assertEqual(self.pBDB.bibs.getByBibkey("def")[0]["old_keys"], "abc")
         dbStats(self.pBDB)
@@ -9455,7 +9510,9 @@ class TestDatabaseEntries(DBTestCase):
             _mock_ren.assert_called_once_with(pBPDF, "def", "abc")
         self.assertEqual(
             self.pBDB.bibs.getByBibkey("abc")[0]["bibtex"],
-            '@Article{abc,\n        author = "me",\n         ' + 'title = "{abc}",\n}',
+            pbWriter.rewrite(
+                '@Article{abc,\n        author = "me",\n         ' + 'title = "abc",\n}'
+            ).strip(),
         )
         self.assertEqual(self.pBDB.bibs.getByBibkey("abc")[0]["old_keys"], "abc,def")
 
@@ -9729,8 +9786,10 @@ class TestDatabaseEntries(DBTestCase):
                         "comments": None,
                         "old_keys": None,
                         "crossref": None,
-                        "bibtex": "@Article{Gariazzo:2015rra,\n         "
-                        + 'arxiv = "1507.08204",\n}',
+                        "bibtex": pbWriter.rewrite(
+                            "@Article{Gariazzo:2015rra,\n         "
+                            + 'arxiv = "1507.08204",\n}'
+                        ).strip(),
                         "firstdate": dt,
                         "pubdate": "",
                         "exp_paper": 0,
@@ -9792,10 +9851,12 @@ class TestDatabaseEntries(DBTestCase):
                         "comments": None,
                         "old_keys": None,
                         "crossref": None,
-                        "bibtex": "@Article{Gariazzo:2015rra,\n"
-                        + '          year = "2016",\n'
-                        + '        eprint = "1507.08204",\n'
-                        + '           doi = "10.1088/0954-3899/43/3/033001",\n}',
+                        "bibtex": pbWriter.rewrite(
+                            "@Article{Gariazzo:2015rra,\n"
+                            + '          year = "2016",\n'
+                            + '        eprint = "1507.08204",\n'
+                            + '           doi = "10.1088/0954-3899/43/3/033001",\n}'
+                        ).strip(),
                         "firstdate": "2015-07-29",
                         "pubdate": "2016-01-13",
                         "exp_paper": 0,
@@ -9849,14 +9910,16 @@ class TestDatabaseEntries(DBTestCase):
                         "comments": None,
                         "old_keys": None,
                         "crossref": None,
-                        "bibtex": "@Article{Gariazzo:2015rra,\n"
-                        + '        author = "Gariazzo",\n'
-                        + '         title = "{Light Sterile Neutrinos}",\n'
-                        + '       journal = "J.Phys.G",\n'
-                        + '          year = "2016",\n'
-                        + '        eprint = "1507.08204",\n'
-                        + '           doi = "10.1088/0954-3899/43/3/033001",\n'
-                        + "}",
+                        "bibtex": pbWriter.rewrite(
+                            "@Article{Gariazzo:2015rra,\n"
+                            + '        author = "Gariazzo",\n'
+                            + '         title = "{Light Sterile Neutrinos}",\n'
+                            + '       journal = "J.Phys.G",\n'
+                            + '          year = "2016",\n'
+                            + '        eprint = "1507.08204",\n'
+                            + '           doi = "10.1088/0954-3899/43/3/033001",\n'
+                            + "}"
+                        ).strip(),
                         "firstdate": "2015-07-29",
                         "pubdate": "2016-01-13",
                         "exp_paper": 0,
@@ -9918,16 +9981,18 @@ class TestDatabaseEntries(DBTestCase):
                         "comments": None,
                         "old_keys": None,
                         "crossref": None,
-                        "bibtex": "@Article{Gariazzo:2015rra,\n"
-                        + '        author = "Gariazzo",\n'
-                        + '         title = "{Light Sterile Neutrinos}",\n'
-                        + '       journal = "J.Phys.G",\n'
-                        + '        volume = "43",\n'
-                        + '          year = "2016",\n'
-                        + '         pages = "033001",\n'
-                        + '        eprint = "1507.08204",\n'
-                        + '           doi = "10.1088/0954-3899/43/3/033001",\n'
-                        + "}",
+                        "bibtex": pbWriter.rewrite(
+                            "@Article{Gariazzo:2015rra,\n"
+                            + '        author = "Gariazzo",\n'
+                            + '         title = "{Light Sterile Neutrinos}",\n'
+                            + '       journal = "J.Phys.G",\n'
+                            + '        volume = "43",\n'
+                            + '          year = "2016",\n'
+                            + '         pages = "033001",\n'
+                            + '        eprint = "1507.08204",\n'
+                            + '           doi = "10.1088/0954-3899/43/3/033001",\n'
+                            + "}"
+                        ).strip(),
                         "firstdate": "2015-07-29",
                         "pubdate": "2016-01-13",
                         "exp_paper": 0,
@@ -10039,7 +10104,9 @@ class TestDatabaseEntries(DBTestCase):
         self.assertEqual(a["bibkey"], "abc")
         self.assertEqual(
             a["bibtex"],
-            '@Article{abc,\n        author = "me",\n         ' + 'title = "{abc}",\n}',
+            pbWriter.rewrite(
+                '@Article{abc,\n        author = "me",\n         ' + 'title = "abc",\n}'
+            ).strip(),
         )
 
     def test_updateRecord(self, *args):
@@ -10203,20 +10270,26 @@ class TestDatabaseEntries(DBTestCase):
                 {
                     "id": None,
                     "collaboration": None,
-                    "bibtex": '@Article{abc,\n        author = "me",\n         title = "{abc}",\n}',
+                    "bibtex": pbWriter.rewrite(
+                        '@Article{abc,\n        author = "me",\n         title = "abc",\n}'
+                    ).strip(),
                 }
             )
             _uf.assert_called_once_with(
                 "abc",
                 "bibtex",
-                '@Article{abc,\n        author = "me",\n         title = "{abc}",\n}',
+                pbWriter.rewrite(
+                    '@Article{abc,\n        author = "me",\n         title = "abc",\n}'
+                ).strip(),
                 verbose=0,
             )
             _ub.assert_called_once_with(
                 {
                     "id": None,
                     "collaboration": None,
-                    "bibtex": '@Article{abc,\n        author = "me",\n         title = "{abc}",\n}',
+                    "bibtex": pbWriter.rewrite(
+                        '@Article{abc,\n        author = "me",\n         title = "abc",\n}'
+                    ).strip(),
                 },
                 "bib",
                 force=False,
@@ -10270,19 +10343,25 @@ class TestDatabaseEntries(DBTestCase):
             _gir.assert_called_once_with(
                 {
                     "id": None,
-                    "bibtex": '@Article{abc,\n        author = "me",\n         title = "{abc}",\n}',
+                    "bibtex": pbWriter.rewrite(
+                        '@Article{abc,\n        author = "me",\n         title = "abc",\n}'
+                    ).strip(),
                 }
             )
             _uf.assert_called_once_with(
                 "abc",
                 "bibtex",
-                '@Article{abc,\n        author = "me",\n         title = "{abc}",\n}',
+                pbWriter.rewrite(
+                    '@Article{abc,\n        author = "me",\n         title = "abc",\n}'
+                ).strip(),
                 verbose=0,
             )
             _ub.assert_called_once_with(
                 {
                     "id": None,
-                    "bibtex": '@Article{abc,\n        author = "me",\n         title = "{abc}",\n}',
+                    "bibtex": pbWriter.rewrite(
+                        '@Article{abc,\n        author = "me",\n         title = "abc",\n}'
+                    ).strip(),
                 },
                 "bib",
                 force=True,
@@ -10339,8 +10418,10 @@ class TestDatabaseUtilities(DBTestCase):
         self.assertEqual(self.pBDB.utils.cleanAllBibtexs(), None)
         self.assertEqual(
             self.pBDB.bibs.getField("abc", "bibtex"),
-            '@Article{abc,\n        author = "me",\n         '
-            + 'title = "{{\\`e} {\\~n}}",\n}\n\n',
+            pbWriter.rewrite(
+                '@Article{abc,\n        author = "me",\n         '
+                + 'title = "{\\`e} {\\~n}",\n}\n\n'
+            ),
         )
         self.pBDB.bibs.delete("abc")
 

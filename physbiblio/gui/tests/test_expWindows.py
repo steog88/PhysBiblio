@@ -506,7 +506,7 @@ class TestExpsListWindow(GUITestCase):
         self.assertEqual(elw.parent(), p)
         self.assertEqual(elw.colcnt, 5)
         self.assertEqual(
-            elw.colContents, ["idExp", "name", "comments", "homepage", "inspire"]
+            elw.colContents, ("idExp", "name", "comments", "homepage", "inspire")
         )
         self.assertEqual(elw.askExps, False)
         self.assertEqual(elw.askForBib, None)
@@ -536,7 +536,7 @@ class TestExpsListWindow(GUITestCase):
         self.assertEqual(elw.parent(), p)
         self.assertEqual(elw.colcnt, 5)
         self.assertEqual(
-            elw.colContents, ["idExp", "name", "comments", "homepage", "inspire"]
+            elw.colContents, ("idExp", "name", "comments", "homepage", "inspire")
         )
         self.assertEqual(elw.askExps, True)
         self.assertEqual(elw.askForBib, "mybib")

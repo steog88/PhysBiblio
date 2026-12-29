@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QWidget
 
 try:
     from physbiblio import __version__
+    from physbiblio.bibtexWriter import pbWriter
     from physbiblio.database import pBDB
     from physbiblio.export import pBExport
     from physbiblio.gui.commonClasses import PBThread, WriteStream
@@ -1311,24 +1312,30 @@ class Test_Thread_importDailyArxiv(GUITestCase):
                 [
                     call(
                         pBDB.bibs,
-                        '@Article{12.346,\n        author = "me2",\n'
-                        + '         title = "{title2}",\n archiveprefix '
-                        + '= "arXiv",\n  primaryclass = "astro-ph.CO",\n'
-                        + '        eprint = "12.346",\n}\n\n',
+                        pbWriter.rewrite(
+                            '@Article{12.346,\n        author = "me2",\n'
+                            + '         title = "title2",\n archiveprefix '
+                            + '= "arXiv",\n  primaryclass = "astro-ph.CO",\n'
+                            + '        eprint = "12.346",\n}\n\n'
+                        ),
                     ),
                     call(
                         pBDB.bibs,
-                        '@Article{12.348,\n        author = "me4",\n'
-                        + '         title = "{title4}",\n archiveprefix '
-                        + '= "arXiv",\n  primaryclass = "hep-ph",\n'
-                        + '        eprint = "12.348",\n}\n\n',
+                        pbWriter.rewrite(
+                            '@Article{12.348,\n        author = "me4",\n'
+                            + '         title = "title4",\n archiveprefix '
+                            + '= "arXiv",\n  primaryclass = "hep-ph",\n'
+                            + '        eprint = "12.348",\n}\n\n'
+                        ),
                     ),
                     call(
                         pBDB.bibs,
-                        '@Article{12.349,\n        author = "me5",\n'
-                        + '         title = "{title5}",\n archiveprefix '
-                        + '= "arXiv",\n  primaryclass = "hep-ex",\n'
-                        + '        eprint = "12.349",\n}\n\n',
+                        pbWriter.rewrite(
+                            '@Article{12.349,\n        author = "me5",\n'
+                            + '         title = "title5",\n archiveprefix '
+                            + '= "arXiv",\n  primaryclass = "hep-ex",\n'
+                            + '        eprint = "12.349",\n}\n\n'
+                        ),
                     ),
                 ]
             )

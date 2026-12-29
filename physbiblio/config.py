@@ -517,7 +517,7 @@ class GlobalDB(PhysBiblioDBCore):
         self.cursExec("SELECT * FROM profiles WHERE isDefault = 1\n")
         try:
             defaultProfileName = next(e["name"] for e in self.curs.fetchall())
-        except IndexError:
+        except (IndexError, StopIteration):
             self.cursExec("SELECT * FROM profiles\n")
             defaultProfileName = next(e["name"] for e in self.curs.fetchall())
             if self.setDefaultProfile(defaultProfileName):

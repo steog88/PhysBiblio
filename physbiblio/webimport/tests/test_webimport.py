@@ -12,6 +12,7 @@ from requests.adapters import HTTPAdapter
 from requests.packages.urllib3.util.retry import Retry
 
 try:
+    from physbiblio.bibtexWriter import pbWriter
     from physbiblio.config import pbConfig
     from physbiblio.setuptests import patch, skipTestsSettings
     from physbiblio.webimport.webinterf import PBSession, WebInterf, physBiblioWeb
@@ -34,26 +35,28 @@ class TestWebImportMethods(unittest.TestCase):
         tests = {
             "arxiv": [
                 "1507.08204",
-                "@Article{1507.08204,\n         title = "
-                + '"{Light sterile neutrinos}",\n          year = "2015",'
-                + '\n archiveprefix = "arXiv",\n  primaryclass = '
-                + '"hep-ph",\n           doi = '
-                + '"10.1088/0954-3899/43/3/033001",\n      abstract = '
-                + '"{The theory and phenomenology of light sterile neutrinos'
-                + " at the eV mass scale is reviewed. The reactor, Gallium "
-                + "and LSND anomalies are briefly described and interpreted "
-                + "as indications of the existence of short-baseline "
-                + "oscillations which require the existence of light sterile"
-                + " neutrinos. The global fits of short-baseline oscillation"
-                + " data in 3+1 and 3+2 schemes are discussed, together "
-                + "with the implications for beta-decay and neutrinoless "
-                + "double-beta decay. The cosmological effects of light "
-                + "sterile neutrinos are briefly reviewed and the "
-                + "implications of existing cosmological data are discussed."
-                + " The review concludes with a summary of future "
-                + 'perspectives.}",\n         arxiv = "1507.08204",\n    '
-                + '   authors = "S. Gariazzo and C. Giunti and M. Laveder '
-                + 'and Y. F. Li and E. M. Zavanin",\n}',
+                pbWriter.rewrite(
+                    "@Article{1507.08204,\n         title = "
+                    + '"Light sterile neutrinos",\n          year = "2015",'
+                    + '\n archiveprefix = "arXiv",\n  primaryclass = '
+                    + '"hep-ph",\n           doi = '
+                    + '"10.1088/0954-3899/43/3/033001",\n      abstract = '
+                    + '"The theory and phenomenology of light sterile neutrinos'
+                    + " at the eV mass scale is reviewed. The reactor, Gallium "
+                    + "and LSND anomalies are briefly described and interpreted "
+                    + "as indications of the existence of short-baseline "
+                    + "oscillations which require the existence of light sterile"
+                    + " neutrinos. The global fits of short-baseline oscillation"
+                    + " data in 3+1 and 3+2 schemes are discussed, together "
+                    + "with the implications for beta-decay and neutrinoless "
+                    + "double-beta decay. The cosmological effects of light "
+                    + "sterile neutrinos are briefly reviewed and the "
+                    + "implications of existing cosmological data are discussed."
+                    + " The review concludes with a summary of future "
+                    + 'perspectives.",\n         arxiv = "1507.08204",\n    '
+                    + '   authors = "S. Gariazzo and C. Giunti and M. Laveder '
+                    + 'and Y. F. Li and E. M. Zavanin",\n}'
+                ),
             ],
             "doi": [
                 "10.1088/0954-3899/43/3/033001",
