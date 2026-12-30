@@ -1506,8 +1506,8 @@ class TestAuthorStatsPlots(GUIwMainWTestCase):
         """Test onUpdateYears"""
         self.mainW.lastAuthorStats = {"h": 999}
         today = datetime.datetime.now()
-        yr = today.year
-        ref = today + datetime.timedelta(days=1)
+        ref = today + datetime.timedelta(days=10)
+        yr = ref.year
         pBStats.allCitations = [ref.replace(year=yr - i) for i in (0, 1, 3, 3, 6, 8)]
         with patch(
             "physbiblio.gui.inspireStatsGUI.AuthorStatsPlots.updatePlots", autospec=True
