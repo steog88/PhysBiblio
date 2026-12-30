@@ -67,7 +67,7 @@ class Test_Thread_checkUpdated(GUITestCase):
     def test_run(self):
         """test run"""
 
-        def fake_urlerror(x, y):
+        def fake_urlerror(s, x, y):
             raise URLError("no connection")
 
         p = QWidget()
@@ -75,24 +75,24 @@ class Test_Thread_checkUpdated(GUITestCase):
         thr = Thread_checkUpdated(p)
         thr.result.connect(h1)
         with patch(
-            "outdated.check_outdated",
+            "physbiblio.gui.threadElements.Thread_checkUpdated.check_outdated",
             return_value=(False, __version__),
             autospec=True,
         ) as _cho:
             thr.run()
-            _cho.assert_called_once_with("physbiblio", __version__)
+            _cho.assert_called_once_with(thr, "physbiblio", __version__)
         h1.assert_called_once_with(False, __version__)
         h1.reset_mock()
         with (
             patch(
-                "outdated.check_outdated",
+                "physbiblio.gui.threadElements.Thread_checkUpdated.check_outdated",
                 return_value=(),
                 autospec=True,
             ) as _cho,
             patch("logging.Logger.warning") as _w,
         ):
             thr.run()
-            _cho.assert_called_once_with("physbiblio", __version__)
+            _cho.assert_called_once_with(thr, "physbiblio", __version__)
             _w.assert_called_once_with(
                 "Error when executing check_outdated. "
                 + "Maybe you are using a developing version",
@@ -100,7 +100,10 @@ class Test_Thread_checkUpdated(GUITestCase):
             )
         h1.assert_not_called()
         with (
-            patch("outdated.check_outdated", new=fake_urlerror) as _cho,
+            patch(
+                "physbiblio.gui.threadElements.Thread_checkUpdated.check_outdated",
+                new=fake_urlerror,
+            ) as _cho,
             patch("logging.Logger.warning") as _w,
         ):
             thr.run()
@@ -110,7 +113,7 @@ class Test_Thread_checkUpdated(GUITestCase):
             )
         with (
             patch(
-                "outdated.check_outdated",
+                "physbiblio.gui.threadElements.Thread_checkUpdated.check_outdated",
                 side_effect=ConnectionError,
                 autospec=True,
             ) as _cho,

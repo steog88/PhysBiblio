@@ -3,12 +3,18 @@
 This file is part of the physbiblio package.
 """
 
+import json
 import time
 import traceback
+from pathlib import Path
 from urllib.request import URLError
 
-import outdated
+import requests
+from packaging.version import Version
+from platformdirs import user_cache_dir
 from PySide6.QtCore import Signal
+
+CACHE_TTL = 24 * 60 * 60  # one day, in seconds
 
 try:
     from physbiblio import __version__
@@ -27,24 +33,58 @@ except ImportError:
 
 class Thread_checkUpdated(PBThread):
     """Thread that checks if PhysBiblio is updated,
-    using the `outdated` package
+    using the `requests` package
     """
 
     result = Signal(bool, str)
+
+    def get_latest(self, package: str) -> str | None:
+        cache_file = Path(user_cache_dir("physbiblio")) / f"{package}-version.json"
+
+        # 1. Use the cache if it's fresh
+        try:
+            cached = json.loads(cache_file.read_text())
+            if time.time() - cached["checked_at"] < CACHE_TTL:
+                return cached["latest"]
+        except (OSError, ValueError, KeyError, TypeError):
+            pass  # missing or corrupt cache: fetch again
+
+        # 2. Ask PyPI
+        try:
+            r = requests.get(f"https://pypi.org/pypi/{package}/json", timeout=(2, 3))
+            r.raise_for_status()
+            latest = r.json()["info"]["version"]
+        except (ValueError, KeyError):
+            latest = None
+
+        # 3. Save the result, including failures
+        try:
+            cache_file.parent.mkdir(parents=True, exist_ok=True)
+            cache_file.write_text(
+                json.dumps({"checked_at": time.time(), "latest": latest})
+            )
+        except OSError:
+            pass  # e.g. read-only filesystem
+
+        return latest
+
+    def check_outdated(self, package: str, ver: str) -> None:
+        latest = self.get_latest(package)
+        return Version(latest) > Version(ver), latest
 
     def run(self):
         """Run the thread, using `outdated.check_outdated`
         and checking for errors
         """
         try:
-            outd, newVersion = outdated.check_outdated("physbiblio", __version__)
+            outd, newVersion = self.check_outdated("physbiblio", __version__)
             self.result.emit(outd, newVersion)
         except ValueError:
             pBLogger.warning(
                 thestr.outdatedError,
                 exc_info=True,
             )
-        except (URLError, ConnectionError):
+        except (URLError, requests.RequestException, ConnectionError):
             pBLogger.warning(
                 thestr.outdatedWarning,
                 exc_info=True,
