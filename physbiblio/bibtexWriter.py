@@ -184,6 +184,7 @@ class PBBibTexWriter:
         return self.write(self.olddict2Library(db))
 
     def rewrite(self, bibtex):
+        """Rewrite an existing bibtex to format it according to the current version"""
         return self.write(self.getNewLibrary(bibtex))
 
 

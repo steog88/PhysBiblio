@@ -1,3 +1,10 @@
+-   version: 2.1.8
+    date: 2026-12-31
+    changes:
+        - improved tests and code after ruff 0.16 version
+        - removed dependency on 'outdated' package
+        - updated to bibtexparser > 2.0 (major version change, affects the bibtex format)
+        - bug fixes
 -   version: 2.1.7
     date: 2026-10-08
     changes:

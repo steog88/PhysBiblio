@@ -7,6 +7,8 @@ This file is part of the physbiblio package.
 import traceback
 import unittest
 
+import bibtexparser
+
 try:
     from physbiblio.bibtexWriter import PBBibTexWriter, pbWriter
     from physbiblio.setuptests import patch, skipTestsSettings
@@ -67,6 +69,15 @@ class TestWebImportMethods(unittest.TestCase):
             ["adsnote", "adsurl", "slaccitation", "ENTRYTYPE", "ID"],
         )
 
+    def test_getNewLibrary(self, *args):
+        """Test getNewLibrary"""
+        el = bibtexparser.Library()
+        self.assertEqual(pbWriter.getNewLibrary("").entries, el.entries)
+        self.assertEqual(pbWriter.getNewLibrary(123).entries, el.entries)
+        with patch("bibtexparser.parse_string", return_value="ps") as _ps:
+            self.assertEqual(pbWriter.getNewLibrary("attempt"), "ps")
+            _ps.assert_called_once_with("attempt")
+
     def test_bibtexWrite(self, *args):
         """Test _entry_to_bibtex"""
         basicEntry = {
@@ -112,6 +123,53 @@ class TestWebImportMethods(unittest.TestCase):
                 + 'title = "{My} title",\n       journal = "JCAP",'
                 + '\n       myfield = "abcd",\n}'
             ).strip(),
+        )
+
+    def test_write(self, *args):
+        """Test write"""
+        basicEntry = {
+            "ID": "test",
+            "ENTRYTYPE": "article",
+            "journal": "JRN",
+            "author": "me",
+            "title": "My title",
+        }
+        lib = pbWriter.getNewLibrary()
+        lib.add(pbWriter.olddict2Entry(basicEntry))
+        olib = pbWriter._reorder_entry_fields(lib)
+        with patch("bibtexparser.write_string", return_value="abcd") as _w:
+            self.assertEqual(pbWriter.write(lib), "abcd")
+            _w.assert_called_once_with(olib)
+
+    def test_rewrite(self, *args):
+        """Test rewrite"""
+        basicEntry = {
+            "ID": "test",
+            "ENTRYTYPE": "article",
+            "journal": "JRN",
+            "author": "me",
+            "title": "My title",
+        }
+        lib = pbWriter.getNewLibrary()
+        lib.add(pbWriter.olddict2Entry(basicEntry))
+        bibtex = pbWriter.write(lib)
+
+        with (
+            patch(
+                "physbiblio.bibtexWriter.PBBibTexWriter.write", return_value="abcd"
+            ) as _w,
+            patch(
+                "physbiblio.bibtexWriter.PBBibTexWriter.getNewLibrary",
+                return_value="lib",
+            ) as _g,
+        ):
+            self.assertEqual(pbWriter.rewrite("bibtex"), "abcd")
+            _w.assert_called_once_with("lib")
+        self.assertEqual(
+            pbWriter.rewrite(
+                '@article{test,author="me",\ntitle="My title",\njournal="JRN",}'
+            ),
+            bibtex,
         )
 
 
