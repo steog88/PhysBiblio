@@ -52,19 +52,6 @@ class TestWebImportMethods(unittest.TestCase):
             ],
         )
         self.assertEqual(
-            pbWriter.bracket_fields,
-            [
-                "title",
-                "booktitle",
-                "www",
-                "note",
-                "abstract",
-                "comment",
-                "article",
-                "url",
-            ],
-        )
-        self.assertEqual(
             pbWriter.excluded_fields,
             ["adsnote", "adsurl", "slaccitation", "ENTRYTYPE", "ID"],
         )
@@ -78,8 +65,48 @@ class TestWebImportMethods(unittest.TestCase):
             self.assertEqual(pbWriter.getNewLibrary("attempt"), "ps")
             _ps.assert_called_once_with("attempt")
 
+    def test_reorderEntry(self, *args):
+        """Test reorderEntry"""
+        fld = (
+            ("author", "me"),
+            ("title", "My title"),
+            ("journal", "JRN"),
+            ("abstract", "abd"),
+            ("otherfield", "empty"),
+        )
+        fields = [bibtexparser.model.Field(k, v) for k, v in fld]
+        basicEntryOrd = bibtexparser.model.Entry("article", "test", fields)
+        for ef in (
+            (
+                ("abstract", "abd"),
+                ("author", "me"),
+                ("journal", "JRN"),
+                ("otherfield", "empty"),
+                ("title", "My title"),
+            ),
+            (
+                ("abstract", "abd"),
+                ("otherfield", "empty"),
+                ("journal", "JRN"),
+                ("author", "me"),
+                ("title", "My title"),
+                ("ID", "test"),
+            ),
+            (
+                ("adsnote", "some note"),
+                ("abstract", "abd"),
+                ("otherfield", "empty"),
+                ("journal", "JRN"),
+                ("author", "me"),
+                ("title", "My title"),
+            ),
+        ):
+            f = [bibtexparser.model.Field(k, v) for k, v in ef]
+            e = bibtexparser.model.Entry("article", "test", f)
+            self.assertEqual(pbWriter.reorderEntry(e), basicEntryOrd)
+
     def test_bibtexWrite(self, *args):
-        """Test _entry_to_bibtex"""
+        """Test write"""
         basicEntry = {
             "ID": "test",
             "ENTRYTYPE": "article",
@@ -125,6 +152,61 @@ class TestWebImportMethods(unittest.TestCase):
             ).strip(),
         )
 
+    def test_reorder_entry_fields(self, *args):
+        """Test _reorder_entry_fields"""
+        rlib = pbWriter.getNewLibrary()
+        for fld, key in (
+            (
+                (
+                    ("author", "me"),
+                    ("title", "My title"),
+                    ("journal", "JRN"),
+                    ("abstract", "abd"),
+                    ("otherfield", "empty"),
+                ),
+                "test1",
+            ),
+            (
+                (
+                    ("author", "mee"),
+                    ("title", "My 2 title"),
+                    ("journal", "RN"),
+                    ("otherfield", "no"),
+                ),
+                "test2",
+            ),
+        ):
+            fields = [bibtexparser.model.Field(k, v) for k, v in fld]
+            rlib.add(bibtexparser.model.Entry("article", key, fields))
+        nlib = pbWriter.getNewLibrary()
+        for fld, key in (
+            (
+                (
+                    ("journal", "JRN"),
+                    ("abstract", "abd"),
+                    ("author", "me"),
+                    ("title", "My title"),
+                    ("otherfield", "empty"),
+                ),
+                "test1",
+            ),
+            (
+                (
+                    ("adsnote", "empty"),
+                    ("journal", "RN"),
+                    ("author", "mee"),
+                    ("title", "My 2 title"),
+                    ("otherfield", "no"),
+                ),
+                "test2",
+            ),
+        ):
+            fields = [bibtexparser.model.Field(k, v) for k, v in fld]
+            nlib.add(bibtexparser.model.Entry("article", key, fields))
+        olib = pbWriter._reorder_entry_fields(nlib)
+        for e, r in zip(olib.entries, rlib.entries):
+            self.assertEqual(e, r)
+
     def test_write(self, *args):
         """Test write"""
         basicEntry = {
@@ -137,9 +219,16 @@ class TestWebImportMethods(unittest.TestCase):
         lib = pbWriter.getNewLibrary()
         lib.add(pbWriter.olddict2Entry(basicEntry))
         olib = pbWriter._reorder_entry_fields(lib)
-        with patch("bibtexparser.write_string", return_value="abcd") as _w:
+        with (
+            patch("bibtexparser.write_string", return_value="abcd") as _w,
+            patch(
+                "physbiblio.bibtexWriter.PBBibTexWriter._reorder_entry_fields",
+                return_value=olib,
+            ) as _re,
+        ):
             self.assertEqual(pbWriter.write(lib), "abcd")
             _w.assert_called_once_with(olib)
+            _re.assert_called_once_with(lib)
 
     def test_rewrite(self, *args):
         """Test rewrite"""

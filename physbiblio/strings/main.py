@@ -51,12 +51,6 @@ class ArgParserStrings:
     weeklyHelp = "fetch the weekly updates from INSPIRE-HEP OAI"
 
 
-class BibtexWriterStrings:
-    """Strings for the physbiblio.bibtexWriter module"""
-
-    errorNotString = "The field %s in entry %s must be a string"
-
-
 class CLIStrings:
     """Strings for the physbiblio.cli module"""
 
