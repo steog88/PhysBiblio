@@ -1,4 +1,4 @@
--   version: 2.1.8
+-   version: 2.2.0
     date: 2026-12-31
     changes:
         - improved tests and code after ruff 0.16 version
